@@ -97,7 +97,7 @@ pub(crate) fn set_visible(visible: bool) -> bool {
         let created = CreateWindowExW(
             WINDOW_EX_STYLE(0),
             w!("NexusExplorerTray"),
-            w!("NEXUS Explorer"),
+            w!("Nexus"),
             WINDOW_STYLE(0),
             0,
             0,

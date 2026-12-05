@@ -34,10 +34,10 @@ use windows::Win32::System::Threading::{OpenProcess, PROCESS_SYNCHRONIZE, WaitFo
 use windows::Win32::UI::Shell::{FOLDERID_ProgramFiles, KNOWN_FOLDER_FLAG, SHGetKnownFolderPath};
 use windows::core::{PCWSTR, PWSTR};
 
-const DISPLAY_NAME: &str = "NEXUS Explorer Index";
-const DESCRIPTION: &str = "Lets NEXUS Explorer see file changes on NTFS drives instantly, including \
-    changes made while NEXUS Explorer was closed (reads the change journal; never reads file contents). \
-    Installed only when you choose it in NEXUS Explorer; remove it there.";
+const DISPLAY_NAME: &str = "Nexus Index";
+const DESCRIPTION: &str = "Lets Nexus see file changes on NTFS drives instantly, including \
+    changes made while Nexus was closed (reads the change journal; never reads file contents). \
+    Installed only when you choose it in Nexus; remove it there.";
 
 struct Handle(SC_HANDLE);
 

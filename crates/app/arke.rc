@@ -14,12 +14,12 @@ BEGIN
   BEGIN
     BLOCK "040904B0"
     BEGIN
-      VALUE "CompanyName", "NEXUS Explorer contributors (based on Arke)"
-      VALUE "FileDescription", "NEXUS Explorer"
+      VALUE "CompanyName", "Nexus contributors (based on Arke)"
+      VALUE "FileDescription", "Nexus"
       VALUE "FileVersion", "@VERSION@"
       VALUE "InternalName", "nexus"
       VALUE "OriginalFilename", "nexus.exe"
-      VALUE "ProductName", "NEXUS Explorer"
+      VALUE "ProductName", "Nexus"
       VALUE "ProductVersion", "@VERSION@"
     END
   END

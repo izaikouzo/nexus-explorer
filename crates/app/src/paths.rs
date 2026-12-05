@@ -22,8 +22,8 @@ pub(crate) const APP_DIR: &str = "NEXUS Explorer";
 /// (`explorer_dnd_hold.rs`).
 pub(crate) const DROPS_DIR: &str = "NEXUS Explorer drops";
 
-/// NEXUS: the name of the Start menu and Startup shortcuts.
-pub(crate) const SHORTCUT_NAME: &str = "NEXUS Explorer.lnk";
+/// NEXUS: the name of the Start menu and Startup shortcuts (the display name, `brand::NAME`).
+pub(crate) const SHORTCUT_NAME: &str = "Nexus.lnk";
 
 /// `%APPDATA%` itself (the roaming profile), for what lives outside Arke's folder, like the
 /// Start menu shortcuts.

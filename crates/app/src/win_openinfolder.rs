@@ -596,7 +596,7 @@ fn register(
         CreateWindowExW(
             WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WINDOW_EX_STYLE(0),
             class,
-            windows::core::w!("NEXUS Explorer"),
+            windows::core::w!("Nexus"),
             WINDOW_STYLE(0),
             0,
             0,

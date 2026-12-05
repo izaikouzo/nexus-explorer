@@ -1397,13 +1397,13 @@ material.solid:
   pt-BR: Sólido
   ja: 単色
 accent.arke:
-  en: NEXUS orange
-  zh-TW: NEXUS 橘
-  zh-CN: NEXUS 橙
-  de: NEXUS-Orange
-  es: Naranja NEXUS
-  pt-BR: Laranja NEXUS
-  ja: NEXUS オレンジ
+  en: Nexus orange
+  zh-TW: Nexus 橘
+  zh-CN: Nexus 橙
+  de: Nexus-Orange
+  es: Naranja Nexus
+  pt-BR: Laranja Nexus
+  ja: Nexus オレンジ
 accent.blue:
   en: Blue
   zh-TW: "藍色"
@@ -1485,13 +1485,13 @@ settings.font:
   pt-BR: Fonte
   ja: フォント
 settings.font_sample:
-  en: "NEXUS Explorer Aa 123"
-  zh-TW: "NEXUS Explorer Aa 123"
-  zh-CN: "NEXUS Explorer Aa 123"
-  de: "NEXUS Explorer Aa 123"
-  es: "NEXUS Explorer Aa 123"
-  pt-BR: "NEXUS Explorer Aa 123"
-  ja: "NEXUS Explorer Aa 123"
+  en: "Nexus Aa 123"
+  zh-TW: "Nexus Aa 123"
+  zh-CN: "Nexus Aa 123"
+  de: "Nexus Aa 123"
+  es: "Nexus Aa 123"
+  pt-BR: "Nexus Aa 123"
+  ja: "Nexus Aa 123"
 settings.font_default:
   en: Default
   zh-TW: 預設
@@ -1589,29 +1589,29 @@ settings.background_preview:
   pt-BR: "Visualização à esquerda: a lista de arquivos sobre a imagem com esta opacidade"
   ja: "左のプレビュー: この不透明度で画像の上に重ねたファイル一覧"
 settings.background_hint:
-  en: "You can also right-click an image › Set as NEXUS Explorer background"
-  zh-TW: "也可以在圖片上按右鍵 →「設為 NEXUS Explorer 背景」"
-  zh-CN: "也可以右键单击图片 →“设为 NEXUS Explorer 背景”"
-  de: Sie können auch ein Bild mit der rechten Maustaste anklicken › Als NEXUS Explorer-Hintergrund festlegen
-  es: También puede hacer clic derecho en una imagen › Establecer como fondo de NEXUS Explorer
-  pt-BR: Você também pode clicar com o botão direito em uma imagem › Definir como plano de fundo do NEXUS Explorer
-  ja: 画像を右クリック › NEXUS Explorer の背景に設定 でも設定できます
+  en: "You can also right-click an image › Set as Nexus background"
+  zh-TW: "也可以在圖片上按右鍵 →「設為 Nexus 背景」"
+  zh-CN: "也可以右键单击图片 →“设为 Nexus 背景”"
+  de: Sie können auch ein Bild mit der rechten Maustaste anklicken › Als Nexus-Hintergrund festlegen
+  es: También puede hacer clic derecho en una imagen › Establecer como fondo de Nexus
+  pt-BR: Você também pode clicar com o botão direito em uma imagem › Definir como plano de fundo do Nexus
+  ja: 画像を右クリック › Nexus の背景に設定 でも設定できます
 menu.set_background:
-  en: Set as NEXUS Explorer background
-  zh-TW: "設為 NEXUS Explorer 背景"
-  zh-CN: 设为 NEXUS Explorer 背景
-  de: Als NEXUS Explorer-Hintergrund festlegen
-  es: Establecer como fondo de NEXUS Explorer
-  pt-BR: Definir como plano de fundo do NEXUS Explorer
-  ja: NEXUS Explorer の背景に設定
+  en: Set as Nexus background
+  zh-TW: "設為 Nexus 背景"
+  zh-CN: 设为 Nexus 背景
+  de: Als Nexus-Hintergrund festlegen
+  es: Establecer como fondo de Nexus
+  pt-BR: Definir como plano de fundo do Nexus
+  ja: Nexus の背景に設定
 menu.import_settings:
-  en: Import as NEXUS Explorer settings
-  zh-TW: 匯入 NEXUS Explorer 設定
-  zh-CN: 导入 NEXUS Explorer 设置
-  de: Als NEXUS Explorer-Einstellungen importieren
-  es: Importar como configuración de NEXUS Explorer
-  pt-BR: Importar como configurações do NEXUS Explorer
-  ja: NEXUS Explorer の設定としてインポート
+  en: Import as Nexus settings
+  zh-TW: 匯入 Nexus 設定
+  zh-CN: 导入 Nexus 设置
+  de: Als Nexus-Einstellungen importieren
+  es: Importar como configuración de Nexus
+  pt-BR: Importar como configurações do Nexus
+  ja: Nexus の設定としてインポート
 settings.checkboxes:
   en: Item check boxes
   zh-TW: 顯示核取方塊
@@ -2085,13 +2085,13 @@ report.saved:
   pt-BR: "Salvo: %{path}"
   ja: "保存しました: %{path}"
 report.file_stem:
-  en: NEXUS Explorer problem report
-  zh-TW: NEXUS Explorer 問題回報
-  zh-CN: NEXUS Explorer 问题反馈
-  de: NEXUS Explorer-Problembericht
-  es: Informe de problema de NEXUS Explorer
-  pt-BR: Relatório de problema do NEXUS Explorer
-  ja: NEXUS Explorer 問題レポート
+  en: Nexus problem report
+  zh-TW: Nexus 問題回報
+  zh-CN: Nexus 问题反馈
+  de: Nexus-Problembericht
+  es: Informe de problema de Nexus
+  pt-BR: Relatório de problema do Nexus
+  ja: Nexus 問題レポート
 report.environment:
   en: Environment
   zh-TW: 環境
@@ -2109,13 +2109,13 @@ report.settings:
   pt-BR: Configurações
   ja: 設定
 report.shell:
-  en: "Open folders in NEXUS Explorer and Win+E"
-  zh-TW: "用 NEXUS Explorer 開啟資料夾與 Win+E"
-  zh-CN: "用 NEXUS Explorer 打开文件夹与 Win+E"
-  de: Ordner in NEXUS Explorer öffnen und Win+E
-  es: Abrir carpetas en NEXUS Explorer y Win+E
-  pt-BR: Abrir pastas no NEXUS Explorer e Win+E
-  ja: NEXUS Explorer でフォルダーを開く / Win+E
+  en: "Open folders in Nexus and Win+E"
+  zh-TW: "用 Nexus 開啟資料夾與 Win+E"
+  zh-CN: "用 Nexus 打开文件夹与 Win+E"
+  de: Ordner in Nexus öffnen und Win+E
+  es: Abrir carpetas en Nexus y Win+E
+  pt-BR: Abrir pastas no Nexus e Win+E
+  ja: Nexus でフォルダーを開く / Win+E
 report.log:
   en: Recent log
   zh-TW: 最近的記錄
@@ -2157,13 +2157,13 @@ update.desc_short:
   pt-BR: Canal de versões, verificações automáticas e instalação de novas versões
   ja: リリース チャネル、自動チェック、新しいバージョンのインストール
 update.desc:
-  en: "Current version: NEXUS Explorer %{version}"
-  zh-TW: "目前版本：NEXUS Explorer %{version}"
-  zh-CN: "当前版本：NEXUS Explorer %{version}"
-  de: "Aktuelle Version: NEXUS Explorer %{version}"
-  es: "Versión actual: NEXUS Explorer %{version}"
-  pt-BR: "Versão atual: NEXUS Explorer %{version}"
-  ja: "現在のバージョン: NEXUS Explorer %{version}"
+  en: "Current version: Nexus %{version}"
+  zh-TW: "目前版本：Nexus %{version}"
+  zh-CN: "当前版本：Nexus %{version}"
+  de: "Aktuelle Version: Nexus %{version}"
+  es: "Versión actual: Nexus %{version}"
+  pt-BR: "Versão atual: Nexus %{version}"
+  ja: "現在のバージョン: Nexus %{version}"
 update.channel:
   en: Channel
   zh-TW: "更新通道"
@@ -2189,13 +2189,13 @@ update.auto:
   pt-BR: Atualizar automaticamente
   ja: 自動的に更新
 update.auto_desc:
-  en: "Checks once a day and downloads in the background; installs the next time NEXUS Explorer restarts"
-  zh-TW: "一天檢查一次並在背景下載，下次 NEXUS Explorer 重新啟動時安裝"
-  zh-CN: "每天检查一次并在后台下载，下次 NEXUS Explorer 重启时安装"
-  de: Sucht einmal täglich und lädt im Hintergrund herunter; installiert beim nächsten Neustart von NEXUS Explorer
-  es: Comprueba una vez al día y descarga en segundo plano; se instala al reiniciar NEXUS Explorer
-  pt-BR: Verifica uma vez por dia e baixa em segundo plano; instala na próxima vez que o NEXUS Explorer reiniciar
-  ja: 1 日 1 回確認してバックグラウンドでダウンロードし、次回 NEXUS Explorer の再起動時にインストールします
+  en: "Checks once a day and downloads in the background; installs the next time Nexus restarts"
+  zh-TW: "一天檢查一次並在背景下載，下次 Nexus 重新啟動時安裝"
+  zh-CN: "每天检查一次并在后台下载，下次 Nexus 重启时安装"
+  de: Sucht einmal täglich und lädt im Hintergrund herunter; installiert beim nächsten Neustart von Nexus
+  es: Comprueba una vez al día y descarga en segundo plano; se instala al reiniciar Nexus
+  pt-BR: Verifica uma vez por dia e baixa em segundo plano; instala na próxima vez que o Nexus reiniciar
+  ja: 1 日 1 回確認してバックグラウンドでダウンロードし、次回 Nexus の再起動時にインストールします
 update.check:
   en: Check now
   zh-TW: "立即檢查"
@@ -2229,13 +2229,13 @@ update.up_to_date:
   pt-BR: Você está atualizado
   ja: 最新の状態です
 update.available:
-  en: "NEXUS Explorer %{version} is available"
-  zh-TW: 有新版：NEXUS Explorer %{version}
-  zh-CN: 有新版本：NEXUS Explorer %{version}
-  de: NEXUS Explorer %{version} ist verfügbar
-  es: NEXUS Explorer %{version} está disponible
-  pt-BR: O NEXUS Explorer %{version} está disponível
-  ja: NEXUS Explorer %{version} が利用できます
+  en: "Nexus %{version} is available"
+  zh-TW: 有新版：Nexus %{version}
+  zh-CN: 有新版本：Nexus %{version}
+  de: Nexus %{version} ist verfügbar
+  es: Nexus %{version} está disponible
+  pt-BR: O Nexus %{version} está disponível
+  ja: Nexus %{version} が利用できます
 update.notes:
   en: What's new
   zh-TW: "查看更新內容"
@@ -2269,13 +2269,13 @@ update.downloading_short:
   pt-BR: Baixando…
   ja: ダウンロード中…
 update.ready:
-  en: "%{version} downloaded; restart NEXUS Explorer to update"
-  zh-TW: "%{version} 已下載，重新啟動 NEXUS Explorer 後套用"
-  zh-CN: "%{version} 已下载，重启 NEXUS Explorer 后生效"
-  de: "%{version} heruntergeladen; NEXUS Explorer neu starten, um zu aktualisieren"
-  es: "%{version} descargada; reinicie NEXUS Explorer para actualizar"
-  pt-BR: "%{version} baixada; reinicie o NEXUS Explorer para atualizar"
-  ja: "%{version} をダウンロードしました。更新するには NEXUS Explorer を再起動してください"
+  en: "%{version} downloaded; restart Nexus to update"
+  zh-TW: "%{version} 已下載，重新啟動 Nexus 後套用"
+  zh-CN: "%{version} 已下载，重启 Nexus 后生效"
+  de: "%{version} heruntergeladen; Nexus neu starten, um zu aktualisieren"
+  es: "%{version} descargada; reinicie Nexus para actualizar"
+  pt-BR: "%{version} baixada; reinicie o Nexus para atualizar"
+  ja: "%{version} をダウンロードしました。更新するには Nexus を再起動してください"
 update.ready_short:
   en: Restart to update
   zh-TW: "重新啟動以更新"
@@ -2309,21 +2309,21 @@ update.failed:
   pt-BR: "Não foi possível atualizar: %{error}"
   ja: "更新できませんでした: %{error}"
 update.rolled_back:
-  en: "the new version couldn't start (antivirus software may have blocked it), so NEXUS Explorer stays on this version. Allow arke.exe in your antivirus and update again. (%{error})"
-  zh-TW: 新版本無法啟動（可能被防毒軟體擋下），NEXUS Explorer 維持在目前版本。請在防毒軟體中允許 arke.exe 後再更新一次。（%{error}）
-  zh-CN: 新版本无法启动（可能被杀毒软件拦截），NEXUS Explorer 保持在当前版本。请在杀毒软件中允许 arke.exe 后再更新一次。（%{error}）
-  de: Die neue Version konnte nicht gestartet werden (möglicherweise von Antivirensoftware blockiert); NEXUS Explorer bleibt auf dieser Version. Erlauben Sie arke.exe in Ihrer Antivirensoftware und aktualisieren Sie erneut. (%{error})
-  es: la nueva versión no pudo iniciarse (puede que el antivirus la haya bloqueado), por lo que NEXUS Explorer se queda en esta versión. Permita arke.exe en su antivirus y actualice de nuevo. (%{error})
-  pt-BR: a nova versão não pôde iniciar (um antivírus pode tê-la bloqueado), então o NEXUS Explorer permanece nesta versão. Permita o arke.exe no seu antivírus e atualize novamente. (%{error})
-  ja: 新しいバージョンを起動できませんでした（ウイルス対策ソフトがブロックした可能性があります）。NEXUS Explorer はこのバージョンのままです。ウイルス対策ソフトで arke.exe を許可してから、もう一度更新してください。(%{error})
+  en: "the new version couldn't start (antivirus software may have blocked it), so Nexus stays on this version. Allow arke.exe in your antivirus and update again. (%{error})"
+  zh-TW: 新版本無法啟動（可能被防毒軟體擋下），Nexus 維持在目前版本。請在防毒軟體中允許 arke.exe 後再更新一次。（%{error}）
+  zh-CN: 新版本无法启动（可能被杀毒软件拦截），Nexus 保持在当前版本。请在杀毒软件中允许 arke.exe 后再更新一次。（%{error}）
+  de: Die neue Version konnte nicht gestartet werden (möglicherweise von Antivirensoftware blockiert); Nexus bleibt auf dieser Version. Erlauben Sie arke.exe in Ihrer Antivirensoftware und aktualisieren Sie erneut. (%{error})
+  es: la nueva versión no pudo iniciarse (puede que el antivirus la haya bloqueado), por lo que Nexus se queda en esta versión. Permita arke.exe en su antivirus y actualice de nuevo. (%{error})
+  pt-BR: a nova versão não pôde iniciar (um antivírus pode tê-la bloqueado), então o Nexus permanece nesta versão. Permita o arke.exe no seu antivírus e atualize novamente. (%{error})
+  ja: 新しいバージョンを起動できませんでした（ウイルス対策ソフトがブロックした可能性があります）。Nexus はこのバージョンのままです。ウイルス対策ソフトで arke.exe を許可してから、もう一度更新してください。(%{error})
 update.setup_canceled:
-  en: "the installer stopped before installing (for example, the Windows approval prompt was declined), so NEXUS Explorer stays on this version. Update again to retry."
-  zh-TW: 安裝程式在安裝前就結束了（例如在 Windows 的權限確認視窗按了「否」），NEXUS Explorer 維持在目前版本。再更新一次即可重試。
-  zh-CN: 安装程序在安装前就退出了（例如在 Windows 的权限确认窗口点了“否”），NEXUS Explorer 保持在当前版本。再更新一次即可重试。
-  de: Das Installationsprogramm wurde vor der Installation beendet (z. B. weil die Windows-Bestätigung abgelehnt wurde); NEXUS Explorer bleibt auf dieser Version. Aktualisieren Sie erneut, um es noch einmal zu versuchen.
-  es: el instalador se detuvo antes de instalar (por ejemplo, se rechazó el aviso de aprobación de Windows), por lo que NEXUS Explorer se queda en esta versión. Actualice de nuevo para reintentar.
-  pt-BR: o instalador parou antes de instalar (por exemplo, a solicitação de aprovação do Windows foi recusada), então o NEXUS Explorer permanece nesta versão. Atualize novamente para tentar de novo.
-  ja: インストールの前にインストーラーが停止しました（Windows の承認画面が拒否された場合など）。NEXUS Explorer はこのバージョンのままです。もう一度更新してください。
+  en: "the installer stopped before installing (for example, the Windows approval prompt was declined), so Nexus stays on this version. Update again to retry."
+  zh-TW: 安裝程式在安裝前就結束了（例如在 Windows 的權限確認視窗按了「否」），Nexus 維持在目前版本。再更新一次即可重試。
+  zh-CN: 安装程序在安装前就退出了（例如在 Windows 的权限确认窗口点了“否”），Nexus 保持在当前版本。再更新一次即可重试。
+  de: Das Installationsprogramm wurde vor der Installation beendet (z. B. weil die Windows-Bestätigung abgelehnt wurde); Nexus bleibt auf dieser Version. Aktualisieren Sie erneut, um es noch einmal zu versuchen.
+  es: el instalador se detuvo antes de instalar (por ejemplo, se rechazó el aviso de aprobación de Windows), por lo que Nexus se queda en esta versión. Actualice de nuevo para reintentar.
+  pt-BR: o instalador parou antes de instalar (por exemplo, a solicitação de aprovação do Windows foi recusada), então o Nexus permanece nesta versão. Atualize novamente para tentar de novo.
+  ja: インストールの前にインストーラーが停止しました（Windows の承認画面が拒否された場合など）。Nexus はこのバージョンのままです。もう一度更新してください。
 update.canceled_short:
   en: Not updated
   zh-TW: 未更新
@@ -2333,13 +2333,13 @@ update.canceled_short:
   pt-BR: Não atualizado
   ja: 未更新
 update.canceled:
-  en: "%{version} wasn't installed: the installer stopped before installing (for example, the Windows approval prompt was declined). NEXUS Explorer stays on this version."
-  zh-TW: 沒有安裝 %{version}：安裝程式在安裝前就結束了（例如在 Windows 的權限確認視窗按了「否」）。NEXUS Explorer 維持在目前版本。
-  zh-CN: 没有安装 %{version}：安装程序在安装前就退出了（例如在 Windows 的权限确认窗口点了“否”）。NEXUS Explorer 保持在当前版本。
-  de: "%{version} wurde nicht installiert: Das Installationsprogramm wurde vor der Installation beendet (z. B. weil die Windows-Bestätigung abgelehnt wurde). NEXUS Explorer bleibt auf dieser Version."
-  es: "%{version} no se instaló: el instalador se detuvo antes de instalar (por ejemplo, se rechazó el aviso de aprobación de Windows). NEXUS Explorer se queda en esta versión."
-  pt-BR: "%{version} não foi instalada: o instalador parou antes de instalar (por exemplo, a solicitação de aprovação do Windows foi recusada). O NEXUS Explorer permanece nesta versão."
-  ja: "%{version} はインストールされませんでした。インストールの前にインストーラーが停止しました（Windows の承認画面が拒否された場合など）。NEXUS Explorer はこのバージョンのままです。"
+  en: "%{version} wasn't installed: the installer stopped before installing (for example, the Windows approval prompt was declined). Nexus stays on this version."
+  zh-TW: 沒有安裝 %{version}：安裝程式在安裝前就結束了（例如在 Windows 的權限確認視窗按了「否」）。Nexus 維持在目前版本。
+  zh-CN: 没有安装 %{version}：安装程序在安装前就退出了（例如在 Windows 的权限确认窗口点了“否”）。Nexus 保持在当前版本。
+  de: "%{version} wurde nicht installiert: Das Installationsprogramm wurde vor der Installation beendet (z. B. weil die Windows-Bestätigung abgelehnt wurde). Nexus bleibt auf dieser Version."
+  es: "%{version} no se instaló: el instalador se detuvo antes de instalar (por ejemplo, se rechazó el aviso de aprobación de Windows). Nexus se queda en esta versión."
+  pt-BR: "%{version} não foi instalada: o instalador parou antes de instalar (por exemplo, a solicitação de aprovação do Windows foi recusada). O Nexus permanece nesta versão."
+  ja: "%{version} はインストールされませんでした。インストールの前にインストーラーが停止しました（Windows の承認画面が拒否された場合など）。Nexus はこのバージョンのままです。"
 update.retry:
   en: Try again
   zh-TW: 再試一次
@@ -2381,13 +2381,13 @@ update.bad_hash:
   pt-BR: o download não corresponde à soma de verificação
   ja: ダウンロードしたファイルがチェックサムと一致しません
 update.bad_signature:
-  en: the download isn't signed by NEXUS Explorer, so it wasn't installed
-  zh-TW: "下載的檔案沒有 NEXUS Explorer 的簽章，所以沒有安裝"
-  zh-CN: 下载的文件没有 NEXUS Explorer 的签名，所以没有安装
-  de: Der Download ist nicht von NEXUS Explorer signiert und wurde daher nicht installiert
-  es: la descarga no está firmada por NEXUS Explorer, así que no se instaló
-  pt-BR: o download não está assinado pelo NEXUS Explorer, por isso não foi instalado
-  ja: ダウンロードしたファイルに NEXUS Explorer の署名がないため、インストールしませんでした
+  en: the download isn't signed by Nexus, so it wasn't installed
+  zh-TW: "下載的檔案沒有 Nexus 的簽章，所以沒有安裝"
+  zh-CN: 下载的文件没有 Nexus 的签名，所以没有安装
+  de: Der Download ist nicht von Nexus signiert und wurde daher nicht installiert
+  es: la descarga no está firmada por Nexus, así que no se instaló
+  pt-BR: o download não está assinado pelo Nexus, por isso não foi instalado
+  ja: ダウンロードしたファイルに Nexus の署名がないため、インストールしませんでした
 update.route:
   en: Download route
   zh-TW: "下載線路"
@@ -2469,13 +2469,13 @@ update.badge:
   pt-BR: Atualizar
   ja: 更新
 update.notice_body:
-  en: "Nothing changes until you choose to update; the new version starts when NEXUS Explorer restarts"
-  zh-TW: "按下更新之前不會有任何變動；NEXUS Explorer 重新啟動後才會換成新版本"
-  zh-CN: "点击更新之前不会有任何变化；NEXUS Explorer 重启后才会换成新版本"
-  de: Es ändert sich nichts, bis Sie aktualisieren; die neue Version startet beim Neustart von NEXUS Explorer
-  es: No cambia nada hasta que decida actualizar; la nueva versión se inicia al reiniciar NEXUS Explorer
-  pt-BR: Nada muda até você escolher atualizar; a nova versão inicia quando o NEXUS Explorer reiniciar
-  ja: 更新を選ぶまで何も変わりません。新しいバージョンは NEXUS Explorer の再起動時に開始されます
+  en: "Nothing changes until you choose to update; the new version starts when Nexus restarts"
+  zh-TW: "按下更新之前不會有任何變動；Nexus 重新啟動後才會換成新版本"
+  zh-CN: "点击更新之前不会有任何变化；Nexus 重启后才会换成新版本"
+  de: Es ändert sich nichts, bis Sie aktualisieren; die neue Version startet beim Neustart von Nexus
+  es: No cambia nada hasta que decida actualizar; la nueva versión se inicia al reiniciar Nexus
+  pt-BR: Nada muda até você escolher atualizar; a nova versão inicia quando o Nexus reiniciar
+  ja: 更新を選ぶまで何も変わりません。新しいバージョンは Nexus の再起動時に開始されます
 whats_new.title:
   en: "What's new"
   zh-TW: "新功能"
@@ -2509,21 +2509,21 @@ whats_new.auto:
   pt-BR: Mostrar novidades após atualizar
   ja: 更新後に新機能を表示
 whats_new.auto_desc:
-  en: "Opens a tab once, the first time NEXUS Explorer runs after an update"
+  en: "Opens a tab once, the first time Nexus runs after an update"
   zh-TW: "更新後第一次啟動時開一個分頁，只開一次"
   zh-CN: "更新后第一次启动时打开一个标签页，只打开一次"
-  de: Öffnet einmalig eine Registerkarte, wenn NEXUS Explorer nach einem Update zum ersten Mal läuft
-  es: Abre una pestaña una sola vez, la primera vez que se ejecuta NEXUS Explorer tras una actualización
-  pt-BR: Abre uma guia uma vez, na primeira execução do NEXUS Explorer após uma atualização
+  de: Öffnet einmalig eine Registerkarte, wenn Nexus nach einem Update zum ersten Mal läuft
+  es: Abre una pestaña una sola vez, la primera vez que se ejecuta Nexus tras una actualización
+  pt-BR: Abre uma guia uma vez, na primeira execução do Nexus após uma atualização
   ja: 更新後の初回起動時に、タブを一度だけ開きます
 whats_new.updated:
-  en: "NEXUS Explorer is now %{version}"
-  zh-TW: "NEXUS Explorer 已更新到 %{version}"
-  zh-CN: "NEXUS Explorer 已更新到 %{version}"
-  de: NEXUS Explorer ist jetzt %{version}
-  es: NEXUS Explorer ahora es %{version}
-  pt-BR: O NEXUS Explorer agora é %{version}
-  ja: NEXUS Explorer は %{version} になりました
+  en: "Nexus is now %{version}"
+  zh-TW: "Nexus 已更新到 %{version}"
+  zh-CN: "Nexus 已更新到 %{version}"
+  de: Nexus ist jetzt %{version}
+  es: Nexus ahora es %{version}
+  pt-BR: O Nexus agora é %{version}
+  ja: Nexus は %{version} になりました
 whats_new.since:
   en: "What changed since %{version}"
   zh-TW: "自 %{version} 以來的改動"
@@ -2677,29 +2677,29 @@ backup.import_title:
   pt-BR: Importar
   ja: インポート
 backup.import_desc:
-  en: "Browse for a .json file or paste its path and press Enter. You can also right-click the file › Import as NEXUS Explorer settings"
-  zh-TW: "瀏覽選擇 .json 檔，或貼上路徑後按 Enter；也可以在檔案上按右鍵 →「匯入 NEXUS Explorer 設定」"
-  zh-CN: "浏览选择 .json 文件，或粘贴路径后按 Enter；也可以右键单击该文件 →“导入 NEXUS Explorer 设置”"
-  de: Wählen Sie eine .json-Datei aus oder fügen Sie ihren Pfad ein und drücken Sie die Eingabetaste. Sie können auch mit der rechten Maustaste auf die Datei klicken › Als NEXUS Explorer-Einstellungen importieren
-  es: Busque un archivo .json o pegue su ruta y presione Intro. También puede hacer clic derecho en el archivo › Importar como configuración de NEXUS Explorer
-  pt-BR: Procure um arquivo .json ou cole o caminho e pressione Enter. Você também pode clicar com o botão direito no arquivo › Importar como configurações do NEXUS Explorer
-  ja: ".json ファイルを参照するか、パスを貼り付けて Enter を押してください。ファイルを右クリック › NEXUS Explorer の設定としてインポート でも可能です"
+  en: "Browse for a .json file or paste its path and press Enter. You can also right-click the file › Import as Nexus settings"
+  zh-TW: "瀏覽選擇 .json 檔，或貼上路徑後按 Enter；也可以在檔案上按右鍵 →「匯入 Nexus 設定」"
+  zh-CN: "浏览选择 .json 文件，或粘贴路径后按 Enter；也可以右键单击该文件 →“导入 Nexus 设置”"
+  de: Wählen Sie eine .json-Datei aus oder fügen Sie ihren Pfad ein und drücken Sie die Eingabetaste. Sie können auch mit der rechten Maustaste auf die Datei klicken › Als Nexus-Einstellungen importieren
+  es: Busque un archivo .json o pegue su ruta y presione Intro. También puede hacer clic derecho en el archivo › Importar como configuración de Nexus
+  pt-BR: Procure um arquivo .json ou cole o caminho e pressione Enter. Você também pode clicar com o botão direito no arquivo › Importar como configurações do Nexus
+  ja: ".json ファイルを参照するか、パスを貼り付けて Enter を押してください。ファイルを右クリック › Nexus の設定としてインポート でも可能です"
 backup.pick_title:
-  en: Choose an NEXUS Explorer settings file
-  zh-TW: 選擇 NEXUS Explorer 設定檔
-  zh-CN: 选择 NEXUS Explorer 设置文件
-  de: NEXUS Explorer-Einstellungsdatei auswählen
-  es: Elegir un archivo de configuración de NEXUS Explorer
-  pt-BR: Escolher um arquivo de configurações do NEXUS Explorer
-  ja: NEXUS Explorer の設定ファイルを選択
+  en: Choose an Nexus settings file
+  zh-TW: 選擇 Nexus 設定檔
+  zh-CN: 选择 Nexus 设置文件
+  de: Nexus-Einstellungsdatei auswählen
+  es: Elegir un archivo de configuración de Nexus
+  pt-BR: Escolher um arquivo de configurações do Nexus
+  ja: Nexus の設定ファイルを選択
 backup.filter:
-  en: NEXUS Explorer settings (JSON)
-  zh-TW: NEXUS Explorer 設定（JSON）
-  zh-CN: NEXUS Explorer 设置（JSON）
-  de: NEXUS Explorer-Einstellungen (JSON)
-  es: Configuración de NEXUS Explorer (JSON)
-  pt-BR: Configurações do NEXUS Explorer (JSON)
-  ja: NEXUS Explorer の設定 (JSON)
+  en: Nexus settings (JSON)
+  zh-TW: Nexus 設定（JSON）
+  zh-CN: Nexus 设置（JSON）
+  de: Nexus-Einstellungen (JSON)
+  es: Configuración de Nexus (JSON)
+  pt-BR: Configurações do Nexus (JSON)
+  ja: Nexus の設定 (JSON)
 backup.import_placeholder:
   en: Path to the .json file
   zh-TW: .json 檔的路徑
@@ -2709,21 +2709,21 @@ backup.import_placeholder:
   pt-BR: Caminho do arquivo .json
   ja: ".json ファイルのパス"
 backup.file_stem:
-  en: NEXUS Explorer settings
-  zh-TW: NEXUS Explorer 設定
-  zh-CN: NEXUS Explorer 设置
-  de: NEXUS Explorer-Einstellungen
-  es: Configuración de NEXUS Explorer
-  pt-BR: Configurações do NEXUS Explorer
-  ja: NEXUS Explorer の設定
+  en: Nexus settings
+  zh-TW: Nexus 設定
+  zh-CN: Nexus 设置
+  de: Nexus-Einstellungen
+  es: Configuración de Nexus
+  pt-BR: Configurações do Nexus
+  ja: Nexus の設定
 backup.file_stem_dated:
-  en: NEXUS Explorer settings %{date}
-  zh-TW: NEXUS Explorer 設定 %{date}
-  zh-CN: NEXUS Explorer 设置 %{date}
-  de: NEXUS Explorer-Einstellungen %{date}
-  es: Configuración de NEXUS Explorer %{date}
-  pt-BR: Configurações do NEXUS Explorer %{date}
-  ja: NEXUS Explorer の設定 %{date}
+  en: Nexus settings %{date}
+  zh-TW: Nexus 設定 %{date}
+  zh-CN: Nexus 设置 %{date}
+  de: Nexus-Einstellungen %{date}
+  es: Configuración de Nexus %{date}
+  pt-BR: Configurações do Nexus %{date}
+  ja: Nexus の設定 %{date}
 backup.exported:
   en: "Exported: %{path}"
   zh-TW: 已匯出：%{path}
@@ -2733,13 +2733,13 @@ backup.exported:
   pt-BR: "Exportado: %{path}"
   ja: "エクスポートしました: %{path}"
 backup.reveal:
-  en: Show in NEXUS Explorer
-  zh-TW: 在 NEXUS Explorer 裡顯示
-  zh-CN: 在 NEXUS Explorer 中显示
-  de: In NEXUS Explorer anzeigen
-  es: Mostrar en NEXUS Explorer
-  pt-BR: Mostrar no NEXUS Explorer
-  ja: NEXUS Explorer で表示
+  en: Show in Nexus
+  zh-TW: 在 Nexus 裡顯示
+  zh-CN: 在 Nexus 中显示
+  de: In Nexus anzeigen
+  es: Mostrar en Nexus
+  pt-BR: Mostrar no Nexus
+  ja: Nexus で表示
 backup.imported:
   en: Imported settings from “%{name}”
   zh-TW: 已從「%{name}」匯入設定
@@ -2805,13 +2805,13 @@ backup.not_json:
   pt-BR: isto não é um arquivo JSON
   ja: JSON ファイルではありません
 backup.not_arke:
-  en: this isn't an NEXUS Explorer settings backup
-  zh-TW: 這不是 NEXUS Explorer 的設定備份
-  zh-CN: 这不是 NEXUS Explorer 的设置备份
-  de: Dies ist keine NEXUS Explorer-Einstellungssicherung
-  es: no es una copia de seguridad de la configuración de NEXUS Explorer
-  pt-BR: isto não é um backup de configurações do NEXUS Explorer
-  ja: NEXUS Explorer の設定バックアップではありません
+  en: this isn't an Nexus settings backup
+  zh-TW: 這不是 Nexus 的設定備份
+  zh-CN: 这不是 Nexus 的设置备份
+  de: Dies ist keine Nexus-Einstellungssicherung
+  es: no es una copia de seguridad de la configuración de Nexus
+  pt-BR: isto não é um backup de configurações do Nexus
+  ja: Nexus の設定バックアップではありません
 backup.broken:
   en: "the backup is damaged (%{error})"
   zh-TW: 備份的內容有問題（%{error}）
@@ -3485,21 +3485,21 @@ settings.keep_running_desc:
   pt-BR: Abre mais rápido na próxima vez
   ja: 次回の起動が速くなります
 settings.takeover:
-  en: "Open folders in NEXUS Explorer"
-  zh-TW: "用 NEXUS Explorer 開啟資料夾"
-  zh-CN: "用 NEXUS Explorer 打开文件夹"
-  de: Ordner in NEXUS Explorer öffnen
-  es: Abrir carpetas en NEXUS Explorer
-  pt-BR: Abrir pastas no NEXUS Explorer
-  ja: フォルダーを NEXUS Explorer で開く
+  en: "Open folders in Nexus"
+  zh-TW: "用 Nexus 開啟資料夾"
+  zh-CN: "用 Nexus 打开文件夹"
+  de: Ordner in Nexus öffnen
+  es: Abrir carpetas en Nexus
+  pt-BR: Abrir pastas no Nexus
+  ja: フォルダーを Nexus で開く
 settings.takeover_desc:
-  en: "Registers NEXUS Explorer as the folder handler for this Windows account, so \"Show in folder\" in other apps opens NEXUS Explorer too. Turn it off to undo it"
-  zh-TW: "將 NEXUS Explorer 登錄為這個 Windows 帳戶的資料夾開啟程式，其他程式的「在資料夾中顯示」也會開 NEXUS Explorer，關閉即還原"
-  zh-CN: "将 NEXUS Explorer 注册为这个 Windows 账户的文件夹打开程序，其他程序的“在文件夹中显示”也会打开 NEXUS Explorer，关闭即还原"
-  de: Registriert NEXUS Explorer als Ordner-Handler für dieses Windows-Konto, sodass „Im Ordner anzeigen“ in anderen Apps ebenfalls NEXUS Explorer öffnet. Zum Rückgängigmachen ausschalten
-  es: Registra NEXUS Explorer como controlador de carpetas de esta cuenta de Windows, de modo que «Mostrar en carpeta» en otras aplicaciones también abra NEXUS Explorer. Desactívelo para deshacerlo
-  pt-BR: "Registra o NEXUS Explorer como manipulador de pastas desta conta do Windows, para que \"Mostrar na pasta\" em outros aplicativos também abra o NEXUS Explorer. Desative para desfazer"
-  ja: この Windows アカウントのフォルダー ハンドラーとして NEXUS Explorer を登録し、他のアプリの「フォルダーを開く」でも NEXUS Explorer を開きます。オフにすると元に戻ります
+  en: "Registers Nexus as the folder handler for this Windows account, so \"Show in folder\" in other apps opens Nexus too. Turn it off to undo it"
+  zh-TW: "將 Nexus 登錄為這個 Windows 帳戶的資料夾開啟程式，其他程式的「在資料夾中顯示」也會開 Nexus，關閉即還原"
+  zh-CN: "将 Nexus 注册为这个 Windows 账户的文件夹打开程序，其他程序的“在文件夹中显示”也会打开 Nexus，关闭即还原"
+  de: Registriert Nexus als Ordner-Handler für dieses Windows-Konto, sodass „Im Ordner anzeigen“ in anderen Apps ebenfalls Nexus öffnet. Zum Rückgängigmachen ausschalten
+  es: Registra Nexus como controlador de carpetas de esta cuenta de Windows, de modo que «Mostrar en carpeta» en otras aplicaciones también abra Nexus. Desactívelo para deshacerlo
+  pt-BR: "Registra o Nexus como manipulador de pastas desta conta do Windows, para que \"Mostrar na pasta\" em outros aplicativos também abra o Nexus. Desative para desfazer"
+  ja: この Windows アカウントのフォルダー ハンドラーとして Nexus を登録し、他のアプリの「フォルダーを開く」でも Nexus を開きます。オフにすると元に戻ります
 settings.single_window:
   en: "Single window"
   zh-TW: "單一視窗"
@@ -3509,21 +3509,21 @@ settings.single_window:
   pt-BR: Janela única
   ja: シングル ウィンドウ
 settings.single_window_desc:
-  en: "Folders from other apps, Win+E and starting NEXUS Explorer again add a tab to the window you used last. Off: each gets a new window"
-  zh-TW: "從其他程式開啟的資料夾、Win+E 和再次啟動 NEXUS Explorer 都加成最近使用視窗的分頁。關閉則每次都開新視窗"
-  zh-CN: "从其他程序打开的文件夹、Win+E 和再次启动 NEXUS Explorer 都加为最近使用窗口的标签页。关闭则每次都开新窗口"
-  de: "Ordner aus anderen Apps, Win+E und ein erneuter Start von NEXUS Explorer fügen dem zuletzt verwendeten Fenster eine Registerkarte hinzu. Aus: Jeweils ein neues Fenster"
-  es: "Las carpetas de otras aplicaciones, Win+E y volver a iniciar NEXUS Explorer añaden una pestaña a la última ventana usada. Desactivado: cada una abre una ventana nueva"
-  pt-BR: "Pastas de outros aplicativos, Win+E e iniciar o NEXUS Explorer novamente adicionam uma guia à última janela usada. Desativado: cada um abre uma nova janela"
-  ja: "他のアプリからのフォルダー、Win+E、NEXUS Explorer の再起動は、最後に使ったウィンドウにタブとして追加されます。オフ: それぞれ新しいウィンドウで開きます"
+  en: "Folders from other apps, Win+E and starting Nexus again add a tab to the window you used last. Off: each gets a new window"
+  zh-TW: "從其他程式開啟的資料夾、Win+E 和再次啟動 Nexus 都加成最近使用視窗的分頁。關閉則每次都開新視窗"
+  zh-CN: "从其他程序打开的文件夹、Win+E 和再次启动 Nexus 都加为最近使用窗口的标签页。关闭则每次都开新窗口"
+  de: "Ordner aus anderen Apps, Win+E und ein erneuter Start von Nexus fügen dem zuletzt verwendeten Fenster eine Registerkarte hinzu. Aus: Jeweils ein neues Fenster"
+  es: "Las carpetas de otras aplicaciones, Win+E y volver a iniciar Nexus añaden una pestaña a la última ventana usada. Desactivado: cada una abre una ventana nueva"
+  pt-BR: "Pastas de outros aplicativos, Win+E e iniciar o Nexus novamente adicionam uma guia à última janela usada. Desativado: cada um abre uma nova janela"
+  ja: "他のアプリからのフォルダー、Win+E、Nexus の再起動は、最後に使ったウィンドウにタブとして追加されます。オフ: それぞれ新しいウィンドウで開きます"
 settings.win_e:
-  en: "Win+E and the File Explorer icon open NEXUS Explorer too"
-  zh-TW: "Win+E 和檔案總管圖示也開 NEXUS Explorer"
-  zh-CN: "Win+E 和文件资源管理器图标也打开 NEXUS Explorer"
-  de: Win+E und das Datei-Explorer-Symbol öffnen ebenfalls NEXUS Explorer
-  es: Win+E y el icono del Explorador de archivos también abren NEXUS Explorer
-  pt-BR: Win+E e o ícone do Explorador de Arquivos também abrem o NEXUS Explorer
-  ja: Win+E とエクスプローラーのアイコンでも NEXUS Explorer を開く
+  en: "Win+E and the File Explorer icon open Nexus too"
+  zh-TW: "Win+E 和檔案總管圖示也開 Nexus"
+  zh-CN: "Win+E 和文件资源管理器图标也打开 Nexus"
+  de: Win+E und das Datei-Explorer-Symbol öffnen ebenfalls Nexus
+  es: Win+E y el icono del Explorador de archivos también abren Nexus
+  pt-BR: Win+E e o ícone do Explorador de Arquivos também abrem o Nexus
+  ja: Win+E とエクスプローラーのアイコンでも Nexus を開く
 settings.win_e_desc:
   en: "Off: File Explorer you start yourself stays File Explorer"
   zh-TW: "關閉時，自己開的檔案總管仍是檔案總管"
@@ -3821,13 +3821,13 @@ settings.version_line:
   pt-BR: Versão %{version}
   ja: バージョン %{version}
 settings.about_legal:
-  en: "NEXUS Explorer is based on Arke. It is free software under the AGPL-3.0 and comes with no warranty."
-  zh-TW: "NEXUS Explorer 以 Arke 為基礎，是依 AGPL-3.0 授權的自由軟體，不提供任何擔保。"
-  zh-CN: "NEXUS Explorer 基于 Arke，是依据 AGPL-3.0 授权的自由软件，不提供任何担保。"
-  de: "NEXUS Explorer basiert auf Arke. Es ist freie Software unter der AGPL-3.0 und wird ohne Gewährleistung bereitgestellt."
-  es: "NEXUS Explorer se basa en Arke. Es software libre bajo la AGPL-3.0 y se ofrece sin ninguna garantía."
-  pt-BR: "O NEXUS Explorer é baseado no Arke. É software livre sob a AGPL-3.0 e não oferece nenhuma garantia."
-  ja: "NEXUS Explorer は Arke をもとにしています。AGPL-3.0 に基づくフリーソフトウェアで、無保証です。"
+  en: "Nexus is based on Arke. It is free software under the AGPL-3.0 and comes with no warranty."
+  zh-TW: "Nexus 以 Arke 為基礎，是依 AGPL-3.0 授權的自由軟體，不提供任何擔保。"
+  zh-CN: "Nexus 基于 Arke，是依据 AGPL-3.0 授权的自由软件，不提供任何担保。"
+  de: "Nexus basiert auf Arke. Es ist freie Software unter der AGPL-3.0 und wird ohne Gewährleistung bereitgestellt."
+  es: "Nexus se basa en Arke. Es software libre bajo la AGPL-3.0 y se ofrece sin ninguna garantía."
+  pt-BR: "O Nexus é baseado no Arke. É software livre sob a AGPL-3.0 e não oferece nenhuma garantia."
+  ja: "Nexus は Arke をもとにしています。AGPL-3.0 に基づくフリーソフトウェアで、無保証です。"
 settings.source_code:
   en: "Source code"
   zh-TW: "原始碼"
@@ -3861,13 +3861,13 @@ settings.settings_file:
   pt-BR: Arquivo de configurações
   ja: 設定ファイル
 settings.version:
-  en: "NEXUS Explorer %{version}"
-  zh-TW: "NEXUS Explorer %{version}"
-  zh-CN: "NEXUS Explorer %{version}"
-  de: NEXUS Explorer %{version}
-  es: NEXUS Explorer %{version}
-  pt-BR: NEXUS Explorer %{version}
-  ja: NEXUS Explorer %{version}
+  en: "Nexus %{version}"
+  zh-TW: "Nexus %{version}"
+  zh-CN: "Nexus %{version}"
+  de: Nexus %{version}
+  es: Nexus %{version}
+  pt-BR: Nexus %{version}
+  ja: Nexus %{version}
 settings.open_folder:
   en: Show settings file
   zh-TW: 開啟設定檔位置
@@ -4731,21 +4731,21 @@ settings.service:
   pt-BR: Atualizações em tempo real (serviço em segundo plano)
   ja: ライブ更新 (バックグラウンド サービス)
 settings.service_desc:
-  en: Catches up on changes made while NEXUS Explorer is closed and builds the index faster. Needs administrator approval.
-  zh-TW: NEXUS Explorer 關閉期間的變更也能補上，建索引也更快。需要系統管理員同意。
-  zh-CN: NEXUS Explorer 关闭期间的更改也能补上，建立索引也更快。需要管理员批准。
-  de: Holt Änderungen nach, die bei geschlossenem NEXUS Explorer erfolgten, und erstellt den Index schneller. Erfordert Administratorgenehmigung.
-  es: Se pone al día con los cambios hechos mientras NEXUS Explorer está cerrado y crea el índice más rápido. Requiere aprobación de administrador.
-  pt-BR: Recupera as alterações feitas enquanto o NEXUS Explorer está fechado e cria o índice mais rápido. Requer aprovação de administrador.
-  ja: NEXUS Explorer を閉じている間の変更を反映し、インデックスをより速く作成します。管理者の承認が必要です。
+  en: Catches up on changes made while Nexus is closed and builds the index faster. Needs administrator approval.
+  zh-TW: Nexus 關閉期間的變更也能補上，建索引也更快。需要系統管理員同意。
+  zh-CN: Nexus 关闭期间的更改也能补上，建立索引也更快。需要管理员批准。
+  de: Holt Änderungen nach, die bei geschlossenem Nexus erfolgten, und erstellt den Index schneller. Erfordert Administratorgenehmigung.
+  es: Se pone al día con los cambios hechos mientras Nexus está cerrado y crea el índice más rápido. Requiere aprobación de administrador.
+  pt-BR: Recupera as alterações feitas enquanto o Nexus está fechado e cria o índice mais rápido. Requer aprovação de administrador.
+  ja: Nexus を閉じている間の変更を反映し、インデックスをより速く作成します。管理者の承認が必要です。
 settings.service_outdated:
-  en: "Installed with another version of NEXUS Explorer, so it misses this version's improvements. Update it to match; needs administrator approval."
-  zh-TW: "是用另一個版本的 NEXUS Explorer 安裝的，沒有這個版本的改進。請更新成相同版本；需要系統管理員同意。"
-  zh-CN: "是用另一个版本的 NEXUS Explorer 安装的，没有这个版本的改进。请更新成相同版本；需要管理员批准。"
-  de: Mit einer anderen NEXUS Explorer-Version installiert und deshalb ohne die Verbesserungen dieser Version. Aktualisieren Sie ihn; erfordert Administratorgenehmigung.
-  es: Instalado con otra versión de NEXUS Explorer, por lo que no tiene las mejoras de esta versión. Actualícelo para que coincida; requiere aprobación de administrador.
-  pt-BR: Instalado com outra versão do NEXUS Explorer, por isso não tem as melhorias desta versão. Atualize para corresponder; requer aprovação de administrador.
-  ja: 別のバージョンの NEXUS Explorer でインストールされているため、このバージョンの改善が反映されません。更新して合わせてください。管理者の承認が必要です。
+  en: "Installed with another version of Nexus, so it misses this version's improvements. Update it to match; needs administrator approval."
+  zh-TW: "是用另一個版本的 Nexus 安裝的，沒有這個版本的改進。請更新成相同版本；需要系統管理員同意。"
+  zh-CN: "是用另一个版本的 Nexus 安装的，没有这个版本的改进。请更新成相同版本；需要管理员批准。"
+  de: Mit einer anderen Nexus-Version installiert und deshalb ohne die Verbesserungen dieser Version. Aktualisieren Sie ihn; erfordert Administratorgenehmigung.
+  es: Instalado con otra versión de Nexus, por lo que no tiene las mejoras de esta versión. Actualícelo para que coincida; requiere aprobación de administrador.
+  pt-BR: Instalado com outra versão do Nexus, por isso não tem as melhorias desta versão. Atualize para corresponder; requer aprovação de administrador.
+  ja: 別のバージョンの Nexus でインストールされているため、このバージョンの改善が反映されません。更新して合わせてください。管理者の承認が必要です。
 settings.service_update:
   en: Update
   zh-TW: 更新
@@ -5411,13 +5411,13 @@ net.key_changed_title:
   pt-BR: "Aviso: a chave do servidor mudou"
   ja: "警告: サーバーのキーが変更されました"
 net.key_changed_body:
-  en: "%{host} no longer has the key NEXUS Explorer saw before. Someone may be intercepting the connection. Only continue if you know the server was reinstalled or its key replaced."
-  zh-TW: "%{host} 的金鑰和 NEXUS Explorer 先前看到的不同，可能有人在攔截連線。只有確定伺服器重灌或換過金鑰時才繼續。"
-  zh-CN: "%{host} 的密钥与 NEXUS Explorer 之前看到的不同，可能有人在拦截连接。只有确定服务器重装或更换过密钥时才继续。"
-  de: "%{host} hat nicht mehr den Schlüssel, den NEXUS Explorer zuvor gesehen hat. Möglicherweise fängt jemand die Verbindung ab. Fahren Sie nur fort, wenn Sie wissen, dass der Server neu installiert oder sein Schlüssel ersetzt wurde."
-  es: "%{host} ya no tiene la clave que NEXUS Explorer vio antes. Es posible que alguien esté interceptando la conexión. Continúe solo si sabe que el servidor se reinstaló o que su clave se reemplazó."
-  pt-BR: "%{host} não tem mais a chave que o NEXUS Explorer viu antes. Alguém pode estar interceptando a conexão. Continue somente se souber que o servidor foi reinstalado ou que a chave foi substituída."
-  ja: "%{host} は、NEXUS Explorer が以前確認したキーを使っていません。接続が傍受されている可能性があります。サーバーを再インストールした、またはキーを入れ替えたと分かっている場合のみ続行してください。"
+  en: "%{host} no longer has the key Nexus saw before. Someone may be intercepting the connection. Only continue if you know the server was reinstalled or its key replaced."
+  zh-TW: "%{host} 的金鑰和 Nexus 先前看到的不同，可能有人在攔截連線。只有確定伺服器重灌或換過金鑰時才繼續。"
+  zh-CN: "%{host} 的密钥与 Nexus 之前看到的不同，可能有人在拦截连接。只有确定服务器重装或更换过密钥时才继续。"
+  de: "%{host} hat nicht mehr den Schlüssel, den Nexus zuvor gesehen hat. Möglicherweise fängt jemand die Verbindung ab. Fahren Sie nur fort, wenn Sie wissen, dass der Server neu installiert oder sein Schlüssel ersetzt wurde."
+  es: "%{host} ya no tiene la clave que Nexus vio antes. Es posible que alguien esté interceptando la conexión. Continúe solo si sabe que el servidor se reinstaló o que su clave se reemplazó."
+  pt-BR: "%{host} não tem mais a chave que o Nexus viu antes. Alguém pode estar interceptando a conexão. Continue somente se souber que o servidor foi reinstalado ou que a chave foi substituída."
+  ja: "%{host} は、Nexus が以前確認したキーを使っていません。接続が傍受されている可能性があります。サーバーを再インストールした、またはキーを入れ替えたと分かっている場合のみ続行してください。"
 net.key_replace:
   en: Replace key and connect
   zh-TW: 取代金鑰並連線
@@ -5491,29 +5491,29 @@ tray.open:
   pt-BR: Nova janela
   ja: 新しいウィンドウ
 tray.takeover:
-  en: Open folders in NEXUS Explorer
-  zh-TW: 用 NEXUS Explorer 開啟資料夾
-  zh-CN: 用 NEXUS Explorer 打开文件夹
-  de: Ordner in NEXUS Explorer öffnen
-  es: Abrir carpetas en NEXUS Explorer
-  pt-BR: Abrir pastas no NEXUS Explorer
-  ja: フォルダーを NEXUS Explorer で開く
+  en: Open folders in Nexus
+  zh-TW: 用 Nexus 開啟資料夾
+  zh-CN: 用 Nexus 打开文件夹
+  de: Ordner in Nexus öffnen
+  es: Abrir carpetas en Nexus
+  pt-BR: Abrir pastas no Nexus
+  ja: フォルダーを Nexus で開く
 tray.quit:
-  en: Quit NEXUS Explorer
-  zh-TW: 結束 NEXUS Explorer
-  zh-CN: 退出 NEXUS Explorer
-  de: NEXUS Explorer beenden
-  es: Salir de NEXUS Explorer
-  pt-BR: Sair do NEXUS Explorer
-  ja: NEXUS Explorer を終了
+  en: Quit Nexus
+  zh-TW: 結束 Nexus
+  zh-CN: 退出 Nexus
+  de: Nexus beenden
+  es: Salir de Nexus
+  pt-BR: Sair do Nexus
+  ja: Nexus を終了
 tray.update:
-  en: "Update to NEXUS Explorer %{version}"
-  zh-TW: "更新到 NEXUS Explorer %{version}"
-  zh-CN: "更新到 NEXUS Explorer %{version}"
-  de: Auf NEXUS Explorer %{version} aktualisieren
-  es: Actualizar a NEXUS Explorer %{version}
-  pt-BR: Atualizar para o NEXUS Explorer %{version}
-  ja: NEXUS Explorer %{version} に更新
+  en: "Update to Nexus %{version}"
+  zh-TW: "更新到 Nexus %{version}"
+  zh-CN: "更新到 Nexus %{version}"
+  de: Auf Nexus %{version} aktualisieren
+  es: Actualizar a Nexus %{version}
+  pt-BR: Atualizar para o Nexus %{version}
+  ja: Nexus %{version} に更新
 menu.host_blocked:
   en: "The Windows menu was blocked (usually by antivirus)"
   zh-TW: "Windows 選單遭到封鎖（通常是防毒軟體）"
@@ -5861,13 +5861,13 @@ ops.virtual_failed:
   pt-BR: "Não foi possível obter “%{name}” do programa de origem: %{error}"
   ja: "取得元のプログラムから「%{name}」を取得できませんでした: %{error}"
 ops.crashed:
-  en: "Something went wrong inside NEXUS Explorer; nothing more was done"
-  zh-TW: "NEXUS Explorer 內部發生錯誤，已停止這項作業"
-  zh-CN: "NEXUS Explorer 内部出错，已停止此操作"
-  de: In NEXUS Explorer ist etwas schiefgelaufen; es wurde nichts weiter getan
-  es: Algo falló dentro de NEXUS Explorer; no se hizo nada más
-  pt-BR: Algo deu errado dentro do NEXUS Explorer; nada mais foi feito
-  ja: NEXUS Explorer 内部で問題が発生しました。それ以降の処理は行われていません
+  en: "Something went wrong inside Nexus; nothing more was done"
+  zh-TW: "Nexus 內部發生錯誤，已停止這項作業"
+  zh-CN: "Nexus 内部出错，已停止此操作"
+  de: In Nexus ist etwas schiefgelaufen; es wurde nichts weiter getan
+  es: Algo falló dentro de Nexus; no se hizo nada más
+  pt-BR: Algo deu errado dentro do Nexus; nada mais foi feito
+  ja: Nexus 内部で問題が発生しました。それ以降の処理は行われていません
 error.command_failed:
   en: "Couldn't run “%{name}”: %{error}"
   zh-TW: 無法執行「%{name}」：%{error}
@@ -6087,13 +6087,13 @@ clip.empty:
   pt-BR: Não há arquivos na área de transferência
   ja: クリップボードにファイルがありません
 clip.remote_too_large:
-  en: More than 512 MB can't be downloaded for the clipboard. Drag the items into a folder in NEXUS Explorer instead
-  zh-TW: 超過 512 MB 無法下載到剪貼簿，請改成把項目拖曳到 NEXUS Explorer 裡的資料夾
-  zh-CN: 超过 512 MB 无法下载到剪贴板，请改为把项目拖动到 NEXUS Explorer 中的文件夹
-  de: Mehr als 512 MB können nicht für die Zwischenablage heruntergeladen werden. Ziehen Sie die Elemente stattdessen in einen Ordner in NEXUS Explorer
-  es: No se pueden descargar más de 512 MB para el Portapapeles. Arrastre los elementos a una carpeta de NEXUS Explorer
-  pt-BR: Não é possível baixar mais de 512 MB para a área de transferência. Arraste os itens para uma pasta no NEXUS Explorer
-  ja: 512 MB を超えるとクリップボード用にダウンロードできません。項目を NEXUS Explorer のフォルダーにドラッグしてください
+  en: More than 512 MB can't be downloaded for the clipboard. Drag the items into a folder in Nexus instead
+  zh-TW: 超過 512 MB 無法下載到剪貼簿，請改成把項目拖曳到 Nexus 裡的資料夾
+  zh-CN: 超过 512 MB 无法下载到剪贴板，请改为把项目拖动到 Nexus 中的文件夹
+  de: Mehr als 512 MB können nicht für die Zwischenablage heruntergeladen werden. Ziehen Sie die Elemente stattdessen in einen Ordner in Nexus
+  es: No se pueden descargar más de 512 MB para el Portapapeles. Arrastre los elementos a una carpeta de Nexus
+  pt-BR: Não é possível baixar mais de 512 MB para a área de transferência. Arraste os itens para uma pasta no Nexus
+  ja: 512 MB を超えるとクリップボード用にダウンロードできません。項目を Nexus のフォルダーにドラッグしてください
 clip.busy:
   en: The clipboard is being used by another program
   zh-TW: 剪貼簿正被其他程式使用
@@ -7530,13 +7530,13 @@ search.index_live:
   pt-BR: "Este Computador: %{count} itens · em tempo real"
   ja: "PC: %{count} 個の項目 · ライブ"
 search.service_install:
-  en: "Live updates: install a background service so changes made while NEXUS Explorer is closed are picked up too (needs administrator approval)"
-  zh-TW: "即時更新：安裝背景服務，NEXUS Explorer 關閉期間的變更也能補上（需要系統管理員同意）"
-  zh-CN: "实时更新：安装后台服务，NEXUS Explorer 关闭期间的更改也能补上（需要管理员批准）"
-  de: "Live-Updates: Installieren Sie einen Hintergrunddienst, damit auch Änderungen bei geschlossenem NEXUS Explorer erfasst werden (erfordert Administratorgenehmigung)"
-  es: "Actualizaciones en vivo: instale un servicio en segundo plano para detectar también los cambios hechos con NEXUS Explorer cerrado (requiere aprobación de administrador)"
-  pt-BR: "Atualizações em tempo real: instale um serviço em segundo plano para captar também as alterações feitas com o NEXUS Explorer fechado (requer aprovação de administrador)"
-  ja: "ライブ更新: バックグラウンド サービスをインストールすると、NEXUS Explorer を閉じている間の変更も反映されます（管理者の承認が必要）"
+  en: "Live updates: install a background service so changes made while Nexus is closed are picked up too (needs administrator approval)"
+  zh-TW: "即時更新：安裝背景服務，Nexus 關閉期間的變更也能補上（需要系統管理員同意）"
+  zh-CN: "实时更新：安装后台服务，Nexus 关闭期间的更改也能补上（需要管理员批准）"
+  de: "Live-Updates: Installieren Sie einen Hintergrunddienst, damit auch Änderungen bei geschlossenem Nexus erfasst werden (erfordert Administratorgenehmigung)"
+  es: "Actualizaciones en vivo: instale un servicio en segundo plano para detectar también los cambios hechos con Nexus cerrado (requiere aprobación de administrador)"
+  pt-BR: "Atualizações em tempo real: instale um serviço em segundo plano para captar também as alterações feitas com o Nexus fechado (requer aprovação de administrador)"
+  ja: "ライブ更新: バックグラウンド サービスをインストールすると、Nexus を閉じている間の変更も反映されます（管理者の承認が必要）"
 search.service_live:
   en: "Updating live. Click to remove the background service."
   zh-TW: "即時更新中。按一下移除背景服務。"
@@ -9224,21 +9224,21 @@ preview.sheets_n_other:
 
 # ─── Start menu (Settings > Startup, first-run card)
 settings.start_menu:
-  en: "Show NEXUS Explorer in the Start menu"
-  zh-TW: "在開始功能表顯示 NEXUS Explorer"
-  zh-CN: "在开始菜单中显示 NEXUS Explorer"
-  de: NEXUS Explorer im Startmenü anzeigen
-  es: Mostrar NEXUS Explorer en el menú Inicio
-  pt-BR: Mostrar o NEXUS Explorer no menu Iniciar
-  ja: スタート メニューに NEXUS Explorer を表示
+  en: "Show Nexus in the Start menu"
+  zh-TW: "在開始功能表顯示 Nexus"
+  zh-CN: "在开始菜单中显示 Nexus"
+  de: Nexus im Startmenü anzeigen
+  es: Mostrar Nexus en el menú Inicio
+  pt-BR: Mostrar o Nexus no menu Iniciar
+  ja: スタート メニューに Nexus を表示
 settings.start_menu_desc:
-  en: "A shortcut in your Start menu folder; follows NEXUS Explorer if you move it"
-  zh-TW: "在開始功能表資料夾放一個捷徑；搬動 NEXUS Explorer 時會跟著更新"
-  zh-CN: "在开始菜单文件夹放一个快捷方式；移动 NEXUS Explorer 后会自动更新"
-  de: Eine Verknüpfung in Ihrem Startmenüordner; folgt NEXUS Explorer, wenn Sie es verschieben
-  es: Un acceso directo en la carpeta del menú Inicio; sigue a NEXUS Explorer si lo mueve
-  pt-BR: Um atalho na pasta do menu Iniciar; acompanha o NEXUS Explorer se você o mover
-  ja: スタート メニュー フォルダーにショートカットを作成します。NEXUS Explorer を移動しても追従します
+  en: "A shortcut in your Start menu folder; follows Nexus if you move it"
+  zh-TW: "在開始功能表資料夾放一個捷徑；搬動 Nexus 時會跟著更新"
+  zh-CN: "在开始菜单文件夹放一个快捷方式；移动 Nexus 后会自动更新"
+  de: Eine Verknüpfung in Ihrem Startmenüordner; folgt Nexus, wenn Sie es verschieben
+  es: Un acceso directo en la carpeta del menú Inicio; sigue a Nexus si lo mueve
+  pt-BR: Um atalho na pasta do menu Iniciar; acompanha o Nexus se você o mover
+  ja: スタート メニュー フォルダーにショートカットを作成します。Nexus を移動しても追従します
 welcome.later_hint:
   en: "You can change this later in Settings › Startup"
   zh-TW: "之後可以在 設定 › 啟動 更改"
@@ -9250,13 +9250,13 @@ welcome.later_hint:
 
 # ─── Setup guide (first run, Settings > About, command palette)
 onboarding.welcome:
-  en: "Welcome to NEXUS Explorer"
-  zh-TW: "歡迎使用 NEXUS Explorer"
-  zh-CN: "欢迎使用 NEXUS Explorer"
-  de: "Willkommen bei NEXUS Explorer"
-  es: "Le damos la bienvenida a NEXUS Explorer"
-  pt-BR: "Boas-vindas ao NEXUS Explorer"
-  ja: "NEXUS Explorer へようこそ"
+  en: "Welcome to Nexus"
+  zh-TW: "歡迎使用 Nexus"
+  zh-CN: "欢迎使用 Nexus"
+  de: "Willkommen bei Nexus"
+  es: "Le damos la bienvenida a Nexus"
+  pt-BR: "Boas-vindas ao Nexus"
+  ja: "Nexus へようこそ"
 onboarding.step:
   en: "Step %{n} of %{total}"
   zh-TW: "第 %{n} 步，共 %{total} 步"
@@ -9274,12 +9274,12 @@ onboarding.source_title:
   pt-BR: "Qual gerenciador de arquivos você usava?"
   ja: "これまで使っていたファイル マネージャーは?"
 onboarding.source_desc:
-  en: "NEXUS Explorer can work the way you're used to. Everything can be changed later in Settings."
-  zh-TW: "NEXUS Explorer 可以照你習慣的方式運作。之後都能在設定裡更改。"
-  zh-CN: "NEXUS Explorer 可以按你习惯的方式工作。之后都能在设置中更改。"
-  de: "NEXUS Explorer kann so arbeiten, wie Sie es gewohnt sind. Alles lässt sich später in den Einstellungen ändern."
-  es: "NEXUS Explorer puede funcionar como está acostumbrado. Puede cambiarlo todo más tarde en Configuración."
-  pt-BR: "O NEXUS Explorer pode funcionar do jeito que você está acostumado. Tudo pode ser mudado depois em Configurações."
+  en: "Nexus can work the way you're used to. Everything can be changed later in Settings."
+  zh-TW: "Nexus 可以照你習慣的方式運作。之後都能在設定裡更改。"
+  zh-CN: "Nexus 可以按你习惯的方式工作。之后都能在设置中更改。"
+  de: "Nexus kann so arbeiten, wie Sie es gewohnt sind. Alles lässt sich später in den Einstellungen ändern."
+  es: "Nexus puede funcionar como está acostumbrado. Puede cambiarlo todo más tarde en Configuración."
+  pt-BR: "O Nexus pode funcionar do jeito que você está acostumado. Tudo pode ser mudado depois em Configurações."
   ja: "使い慣れた動作に合わせられます。あとから [設定] ですべて変更できます。"
 onboarding.from_explorer:
   en: "Windows File Explorer"
@@ -9290,13 +9290,13 @@ onboarding.from_explorer:
   pt-BR: "Explorador de Arquivos"
   ja: "Windows エクスプローラー"
 onboarding.pick_hint:
-  en: "Or go on with NEXUS Explorer's own defaults."
-  zh-TW: "也可以直接用 NEXUS Explorer 的預設值繼續。"
-  zh-CN: "也可以直接使用 NEXUS Explorer 的默认设置继续。"
-  de: "Oder fahren Sie mit den Standardeinstellungen von NEXUS Explorer fort."
-  es: "O continúe con los valores predeterminados de NEXUS Explorer."
-  pt-BR: "Ou continue com os padrões do próprio NEXUS Explorer."
-  ja: "NEXUS Explorer の既定の設定のまま進むこともできます。"
+  en: "Or go on with Nexus's own defaults."
+  zh-TW: "也可以直接用 Nexus 的預設值繼續。"
+  zh-CN: "也可以直接使用 Nexus 的默认设置继续。"
+  de: "Oder fahren Sie mit den Standardeinstellungen von Nexus fort."
+  es: "O continúe con los valores predeterminados de Nexus."
+  pt-BR: "Ou continue com os padrões do próprio Nexus."
+  ja: "Nexus の既定の設定のまま進むこともできます。"
 onboarding.changes:
   en: "Next changes:"
   zh-TW: "按「下一步」後會變更："
@@ -9306,13 +9306,13 @@ onboarding.changes:
   pt-BR: "Ao clicar em Avançar, muda:"
   ja: "[次へ] で変わる設定:"
 onboarding.no_changes:
-  en: "NEXUS Explorer already works this way."
-  zh-TW: "NEXUS Explorer 已經是這樣設定了。"
-  zh-CN: "NEXUS Explorer 已经是这样设置的。"
-  de: "NEXUS Explorer ist bereits so eingestellt."
-  es: "NEXUS Explorer ya funciona así."
-  pt-BR: "O NEXUS Explorer já funciona assim."
-  ja: "NEXUS Explorer はすでにこの設定です。"
+  en: "Nexus already works this way."
+  zh-TW: "Nexus 已經是這樣設定了。"
+  zh-CN: "Nexus 已经是这样设置的。"
+  de: "Nexus ist bereits so eingestellt."
+  es: "Nexus ya funciona así."
+  pt-BR: "O Nexus já funciona assim."
+  ja: "Nexus はすでにこの設定です。"
 onboarding.column:
   en: "%{name} column"
   zh-TW: "「%{name}」欄"
@@ -9354,21 +9354,21 @@ onboarding.look_desc:
   pt-BR: "As mudanças aparecem na hora."
   ja: "選ぶとすぐに反映されます。"
 onboarding.connect_title:
-  en: "Open folders in NEXUS Explorer?"
-  zh-TW: "要用 NEXUS Explorer 開啟資料夾嗎？"
-  zh-CN: "要用 NEXUS Explorer 打开文件夹吗？"
-  de: "Ordner in NEXUS Explorer öffnen?"
-  es: "¿Abrir carpetas en NEXUS Explorer?"
-  pt-BR: "Abrir pastas no NEXUS Explorer?"
-  ja: "フォルダーを NEXUS Explorer で開きますか?"
+  en: "Open folders in Nexus?"
+  zh-TW: "要用 Nexus 開啟資料夾嗎？"
+  zh-CN: "要用 Nexus 打开文件夹吗？"
+  de: "Ordner in Nexus öffnen?"
+  es: "¿Abrir carpetas en Nexus?"
+  pt-BR: "Abrir pastas no Nexus?"
+  ja: "フォルダーを Nexus で開きますか?"
 onboarding.connect_desc:
-  en: "Choose how much of File Explorer's work NEXUS Explorer takes on."
-  zh-TW: "選擇要讓 NEXUS Explorer 接手多少檔案總管的工作。"
-  zh-CN: "选择让 NEXUS Explorer 接手多少文件资源管理器的工作。"
-  de: "Wählen Sie, wie viel NEXUS Explorer vom Datei-Explorer übernimmt."
-  es: "Elija cuánto del trabajo del Explorador de archivos asume NEXUS Explorer."
-  pt-BR: "Escolha quanto do trabalho do Explorador de Arquivos o NEXUS Explorer assume."
-  ja: "エクスプローラーの役割をどこまで NEXUS Explorer に任せるかを選びます。"
+  en: "Choose how much of File Explorer's work Nexus takes on."
+  zh-TW: "選擇要讓 Nexus 接手多少檔案總管的工作。"
+  zh-CN: "选择让 Nexus 接手多少文件资源管理器的工作。"
+  de: "Wählen Sie, wie viel Nexus vom Datei-Explorer übernimmt."
+  es: "Elija cuánto del trabajo del Explorador de archivos asume Nexus."
+  pt-BR: "Escolha quanto do trabalho do Explorador de Arquivos o Nexus assume."
+  ja: "エクスプローラーの役割をどこまで Nexus に任せるかを選びます。"
 onboarding.takeover_off:
   en: "Keep File Explorer"
   zh-TW: "繼續用檔案總管"
@@ -9378,21 +9378,21 @@ onboarding.takeover_off:
   pt-BR: "Manter o Explorador de Arquivos"
   ja: "エクスプローラーのまま"
 onboarding.takeover_off_desc:
-  en: "NEXUS Explorer opens only when you start it"
-  zh-TW: "只有你自己啟動時才開 NEXUS Explorer"
-  zh-CN: "只有你自己启动时才打开 NEXUS Explorer"
-  de: "NEXUS Explorer öffnet sich nur, wenn Sie es starten"
-  es: "NEXUS Explorer solo se abre cuando usted lo inicia"
-  pt-BR: "O NEXUS Explorer só abre quando você o inicia"
-  ja: "NEXUS Explorer は自分で起動したときだけ開きます"
+  en: "Nexus opens only when you start it"
+  zh-TW: "只有你自己啟動時才開 Nexus"
+  zh-CN: "只有你自己启动时才打开 Nexus"
+  de: "Nexus öffnet sich nur, wenn Sie es starten"
+  es: "Nexus solo se abre cuando usted lo inicia"
+  pt-BR: "O Nexus só abre quando você o inicia"
+  ja: "Nexus は自分で起動したときだけ開きます"
 onboarding.takeover_folders_desc:
-  en: "Folders from other apps open in NEXUS Explorer"
-  zh-TW: "其他程式開的資料夾改用 NEXUS Explorer 開啟"
-  zh-CN: "其他程序打开的文件夹改用 NEXUS Explorer 打开"
-  de: "Ordner aus anderen Apps öffnen sich in NEXUS Explorer"
-  es: "Las carpetas de otras aplicaciones se abren en NEXUS Explorer"
-  pt-BR: "Pastas de outros apps abrem no NEXUS Explorer"
-  ja: "ほかのアプリのフォルダーを NEXUS Explorer で開きます"
+  en: "Folders from other apps open in Nexus"
+  zh-TW: "其他程式開的資料夾改用 Nexus 開啟"
+  zh-CN: "其他程序打开的文件夹改用 Nexus 打开"
+  de: "Ordner aus anderen Apps öffnen sich in Nexus"
+  es: "Las carpetas de otras aplicaciones se abren en Nexus"
+  pt-BR: "Pastas de outros apps abrem no Nexus"
+  ja: "ほかのアプリのフォルダーを Nexus で開きます"
 onboarding.takeover_all:
   en: "Also Win+E"
   zh-TW: "連 Win+E 也是"
@@ -9402,21 +9402,21 @@ onboarding.takeover_all:
   pt-BR: "Também Win+E"
   ja: "Win+E も"
 onboarding.takeover_all_desc:
-  en: "Win+E and the File Explorer icon open NEXUS Explorer too"
-  zh-TW: "Win+E 和檔案總管圖示也開 NEXUS Explorer"
-  zh-CN: "Win+E 和文件资源管理器图标也打开 NEXUS Explorer"
-  de: "Win+E und das Datei-Explorer-Symbol öffnen ebenfalls NEXUS Explorer"
-  es: "Win+E y el icono del Explorador también abren NEXUS Explorer"
-  pt-BR: "Win+E e o ícone do Explorador também abrem o NEXUS Explorer"
-  ja: "Win+E とエクスプローラーのアイコンでも NEXUS Explorer を開きます"
+  en: "Win+E and the File Explorer icon open Nexus too"
+  zh-TW: "Win+E 和檔案總管圖示也開 Nexus"
+  zh-CN: "Win+E 和文件资源管理器图标也打开 Nexus"
+  de: "Win+E und das Datei-Explorer-Symbol öffnen ebenfalls Nexus"
+  es: "Win+E y el icono del Explorador también abren Nexus"
+  pt-BR: "Win+E e o ícone do Explorador também abrem o Nexus"
+  ja: "Win+E とエクスプローラーのアイコンでも Nexus を開きます"
 onboarding.registry_note:
-  en: "NEXUS Explorer registers itself for your account only, under HKEY_CURRENT_USER\\Software\\Classes. Turning it off puts back exactly what was there."
-  zh-TW: "NEXUS Explorer 只為你的帳戶登錄，位置在 HKEY_CURRENT_USER\\Software\\Classes。關閉時會原樣還原。"
-  zh-CN: "NEXUS Explorer 只为你的账户注册，位置在 HKEY_CURRENT_USER\\Software\\Classes。关闭时会原样还原。"
-  de: "NEXUS Explorer registriert sich nur für Ihr Konto unter HKEY_CURRENT_USER\\Software\\Classes. Beim Ausschalten wird genau der vorherige Zustand wiederhergestellt."
-  es: "NEXUS Explorer se registra solo para su cuenta, en HKEY_CURRENT_USER\\Software\\Classes. Al desactivarlo se restaura exactamente lo que había."
-  pt-BR: "O NEXUS Explorer se registra só para a sua conta, em HKEY_CURRENT_USER\\Software\\Classes. Ao desativar, tudo volta exatamente como estava."
-  ja: "NEXUS Explorer は HKEY_CURRENT_USER\\Software\\Classes に、このアカウントだけを対象に登録します。オフにすると元の状態にそのまま戻ります。"
+  en: "Nexus registers itself for your account only, under HKEY_CURRENT_USER\\Software\\Classes. Turning it off puts back exactly what was there."
+  zh-TW: "Nexus 只為你的帳戶登錄，位置在 HKEY_CURRENT_USER\\Software\\Classes。關閉時會原樣還原。"
+  zh-CN: "Nexus 只为你的账户注册，位置在 HKEY_CURRENT_USER\\Software\\Classes。关闭时会原样还原。"
+  de: "Nexus registriert sich nur für Ihr Konto unter HKEY_CURRENT_USER\\Software\\Classes. Beim Ausschalten wird genau der vorherige Zustand wiederhergestellt."
+  es: "Nexus se registra solo para su cuenta, en HKEY_CURRENT_USER\\Software\\Classes. Al desactivarlo se restaura exactamente lo que había."
+  pt-BR: "O Nexus se registra só para a sua conta, em HKEY_CURRENT_USER\\Software\\Classes. Ao desativar, tudo volta exatamente como estava."
+  ja: "Nexus は HKEY_CURRENT_USER\\Software\\Classes に、このアカウントだけを対象に登録します。オフにすると元の状態にそのまま戻ります。"
 onboarding.registry_none:
   en: "Nothing changes in Windows."
   zh-TW: "不會變更 Windows 的任何設定。"
@@ -9426,13 +9426,13 @@ onboarding.registry_none:
   pt-BR: "Nada muda no Windows."
   ja: "Windows の設定は何も変わりません。"
 onboarding.background_needed:
-  en: "Needed to open folders in NEXUS Explorer"
-  zh-TW: "用 NEXUS Explorer 開啟資料夾時必須開著"
-  zh-CN: "用 NEXUS Explorer 打开文件夹时必须开启"
-  de: "Nötig, um Ordner in NEXUS Explorer zu öffnen"
-  es: "Necesario para abrir carpetas en NEXUS Explorer"
-  pt-BR: "Necessário para abrir pastas no NEXUS Explorer"
-  ja: "フォルダーを NEXUS Explorer で開くには必要です"
+  en: "Needed to open folders in Nexus"
+  zh-TW: "用 Nexus 開啟資料夾時必須開著"
+  zh-CN: "用 Nexus 打开文件夹时必须开启"
+  de: "Nötig, um Ordner in Nexus zu öffnen"
+  es: "Necesario para abrir carpetas en Nexus"
+  pt-BR: "Necessário para abrir pastas no Nexus"
+  ja: "フォルダーを Nexus で開くには必要です"
 onboarding.pins_title:
   en: "Bring your Quick access folders"
   zh-TW: "帶入快速存取的資料夾"
@@ -9514,13 +9514,13 @@ onboarding.whats_new_title:
   pt-BR: "Novo: um guia de configuração"
   ja: "新機能: セットアップ ガイド"
 onboarding.whats_new_body:
-  en: "Tell NEXUS Explorer which file manager you used before, pick a look, and choose whether NEXUS Explorer opens your folders."
-  zh-TW: "告訴 NEXUS Explorer 你之前用的檔案管理工具、選擇外觀，並決定是否用 NEXUS Explorer 開啟資料夾。"
-  zh-CN: "告诉 NEXUS Explorer 你之前用的文件管理器、选择外观，并决定是否用 NEXUS Explorer 打开文件夹。"
-  de: "Sagen Sie NEXUS Explorer, welchen Dateimanager Sie bisher benutzt haben, wählen Sie das Aussehen und ob NEXUS Explorer Ihre Ordner öffnet."
-  es: "Indique a NEXUS Explorer qué administrador de archivos usaba, elija una apariencia y decida si NEXUS Explorer abre sus carpetas."
-  pt-BR: "Diga ao NEXUS Explorer qual gerenciador de arquivos você usava, escolha a aparência e decida se o NEXUS Explorer abre suas pastas."
-  ja: "これまでのファイル マネージャーを選び、外観を決めて、フォルダーを NEXUS Explorer で開くかどうかを選べます。"
+  en: "Tell Nexus which file manager you used before, pick a look, and choose whether Nexus opens your folders."
+  zh-TW: "告訴 Nexus 你之前用的檔案管理工具、選擇外觀，並決定是否用 Nexus 開啟資料夾。"
+  zh-CN: "告诉 Nexus 你之前用的文件管理器、选择外观，并决定是否用 Nexus 打开文件夹。"
+  de: "Sagen Sie Nexus, welchen Dateimanager Sie bisher benutzt haben, wählen Sie das Aussehen und ob Nexus Ihre Ordner öffnet."
+  es: "Indique a Nexus qué administrador de archivos usaba, elija una apariencia y decida si Nexus abre sus carpetas."
+  pt-BR: "Diga ao Nexus qual gerenciador de arquivos você usava, escolha a aparência e decida se o Nexus abre suas pastas."
+  ja: "これまでのファイル マネージャーを選び、外観を決めて、フォルダーを Nexus で開くかどうかを選べます。"
 onboarding.whats_new_open:
   en: "Open the guide"
   zh-TW: "開啟導覽"
@@ -9538,13 +9538,13 @@ onboarding.settings_title:
   pt-BR: "Guia de configuração"
   ja: "セットアップ ガイド"
 onboarding.settings_desc:
-  en: "Where you're coming from, the look, and how NEXUS Explorer opens folders"
-  zh-TW: "之前用的工具、外觀，以及 NEXUS Explorer 如何開啟資料夾"
-  zh-CN: "之前用的工具、外观，以及 NEXUS Explorer 如何打开文件夹"
-  de: "Bisheriger Dateimanager, Aussehen und wie NEXUS Explorer Ordner öffnet"
-  es: "De dónde viene, la apariencia y cómo abre NEXUS Explorer las carpetas"
-  pt-BR: "De onde você vem, a aparência e como o NEXUS Explorer abre pastas"
-  ja: "以前のツール、外観、NEXUS Explorer でフォルダーを開く方法"
+  en: "Where you're coming from, the look, and how Nexus opens folders"
+  zh-TW: "之前用的工具、外觀，以及 Nexus 如何開啟資料夾"
+  zh-CN: "之前用的工具、外观，以及 Nexus 如何打开文件夹"
+  de: "Bisheriger Dateimanager, Aussehen und wie Nexus Ordner öffnet"
+  es: "De dónde viene, la apariencia y cómo abre Nexus las carpetas"
+  pt-BR: "De onde você vem, a aparência e como o Nexus abre pastas"
+  ja: "以前のツール、外観、Nexus でフォルダーを開く方法"
 onboarding.settings_open:
   en: "Open"
   zh-TW: "開啟"
@@ -9556,13 +9556,13 @@ onboarding.settings_open:
 
 # ─── Uninstall (Settings > About, arke --uninstall)
 uninstall.title:
-  en: "Remove NEXUS Explorer from this PC"
-  zh-TW: "從這台電腦移除 NEXUS Explorer"
-  zh-CN: "从这台电脑卸载 NEXUS Explorer"
-  de: NEXUS Explorer von diesem PC entfernen
-  es: Quitar NEXUS Explorer de este equipo
-  pt-BR: Remover o NEXUS Explorer deste computador
-  ja: この PC から NEXUS Explorer を削除
+  en: "Remove Nexus from this PC"
+  zh-TW: "從這台電腦移除 Nexus"
+  zh-CN: "从这台电脑卸载 Nexus"
+  de: Nexus von diesem PC entfernen
+  es: Quitar Nexus de este equipo
+  pt-BR: Remover o Nexus deste computador
+  ja: この PC から Nexus を削除
 uninstall.desc:
   en: "Removes the program, its shortcuts and everything it saved"
   zh-TW: "移除程式、捷徑和它存下的所有資料"
@@ -9580,13 +9580,13 @@ uninstall.button:
   pt-BR: Remover…
   ja: 削除…
 uninstall.confirm_title:
-  en: "Remove NEXUS Explorer from this PC?"
-  zh-TW: "要從這台電腦移除 NEXUS Explorer 嗎？"
-  zh-CN: "要从这台电脑卸载 NEXUS Explorer 吗？"
-  de: NEXUS Explorer von diesem PC entfernen?
-  es: "¿Quitar NEXUS Explorer de este equipo?"
-  pt-BR: Remover o NEXUS Explorer deste computador?
-  ja: この PC から NEXUS Explorer を削除しますか?
+  en: "Remove Nexus from this PC?"
+  zh-TW: "要從這台電腦移除 Nexus 嗎？"
+  zh-CN: "要从这台电脑卸载 Nexus 吗？"
+  de: Nexus von diesem PC entfernen?
+  es: "¿Quitar Nexus de este equipo?"
+  pt-BR: Remover o Nexus deste computador?
+  ja: この PC から Nexus を削除しますか?
 uninstall.intro:
   en: "This removes:"
   zh-TW: "會移除："
@@ -9620,21 +9620,21 @@ uninstall.uac_note:
   pt-BR: O Windows pedirá aprovação de administrador para remover o serviço de pesquisa.
   ja: 検索サービスを削除するため、Windows が管理者の承認を求めます。
 uninstall.closes_note:
-  en: "NEXUS Explorer closes now, finishes in the background and then shows what was removed."
-  zh-TW: "NEXUS Explorer 會先關閉，在背景完成後顯示移除了哪些項目。"
-  zh-CN: "NEXUS Explorer 会先关闭，在后台完成后显示删除了哪些内容。"
-  de: NEXUS Explorer wird jetzt geschlossen, beendet den Vorgang im Hintergrund und zeigt dann an, was entfernt wurde.
-  es: NEXUS Explorer se cierra ahora, termina en segundo plano y luego muestra lo que se quitó.
-  pt-BR: O NEXUS Explorer fecha agora, termina em segundo plano e depois mostra o que foi removido.
-  ja: NEXUS Explorer は今すぐ閉じ、バックグラウンドで処理を完了してから、削除した内容を表示します。
+  en: "Nexus closes now, finishes in the background and then shows what was removed."
+  zh-TW: "Nexus 會先關閉，在背景完成後顯示移除了哪些項目。"
+  zh-CN: "Nexus 会先关闭，在后台完成后显示删除了哪些内容。"
+  de: Nexus wird jetzt geschlossen, beendet den Vorgang im Hintergrund und zeigt dann an, was entfernt wurde.
+  es: Nexus se cierra ahora, termina en segundo plano y luego muestra lo que se quitó.
+  pt-BR: O Nexus fecha agora, termina em segundo plano e depois mostra o que foi removido.
+  ja: Nexus は今すぐ閉じ、バックグラウンドで処理を完了してから、削除した内容を表示します。
 uninstall.ok:
-  en: "Remove NEXUS Explorer"
-  zh-TW: "移除 NEXUS Explorer"
-  zh-CN: "卸载 NEXUS Explorer"
-  de: NEXUS Explorer entfernen
-  es: Quitar NEXUS Explorer
-  pt-BR: Remover o NEXUS Explorer
-  ja: NEXUS Explorer を削除
+  en: "Remove Nexus"
+  zh-TW: "移除 Nexus"
+  zh-CN: "卸载 Nexus"
+  de: Nexus entfernen
+  es: Quitar Nexus
+  pt-BR: Remover o Nexus
+  ja: Nexus を削除
 uninstall.start_failed:
   en: "Couldn't start the removal: %{error}"
   zh-TW: "無法開始移除：%{error}"
@@ -9644,13 +9644,13 @@ uninstall.start_failed:
   pt-BR: "Não foi possível iniciar a remoção: %{error}"
   ja: "削除を開始できませんでした: %{error}"
 uninstall.step_quit:
-  en: "Close NEXUS Explorer"
-  zh-TW: "關閉 NEXUS Explorer"
-  zh-CN: "关闭 NEXUS Explorer"
-  de: NEXUS Explorer schließen
-  es: Cerrar NEXUS Explorer
-  pt-BR: Fechar o NEXUS Explorer
-  ja: NEXUS Explorer を閉じる
+  en: "Close Nexus"
+  zh-TW: "關閉 Nexus"
+  zh-CN: "关闭 Nexus"
+  de: Nexus schließen
+  es: Cerrar Nexus
+  pt-BR: Fechar o Nexus
+  ja: Nexus を閉じる
 uninstall.step_service:
   en: "The search service"
   zh-TW: "搜尋服務"
@@ -9660,13 +9660,13 @@ uninstall.step_service:
   pt-BR: O serviço de pesquisa
   ja: 検索サービス
 uninstall.step_takeover:
-  en: "\"Open folders in NEXUS Explorer\" (folders open in File Explorer again)"
-  zh-TW: "「在 NEXUS Explorer 開啟資料夾」（資料夾改回由檔案總管開啟）"
-  zh-CN: "“在 NEXUS Explorer 中打开文件夹”（文件夹改回由文件资源管理器打开）"
-  de: "„Ordner in NEXUS Explorer öffnen“ (Ordner öffnen sich wieder im Datei-Explorer)"
-  es: "«Abrir carpetas en NEXUS Explorer» (las carpetas vuelven a abrirse en el Explorador de archivos)"
-  pt-BR: "\"Abrir pastas no NEXUS Explorer\" (as pastas voltam a abrir no Explorador de Arquivos)"
-  ja: "「フォルダーを NEXUS Explorer で開く」（フォルダーは再びエクスプローラーで開きます）"
+  en: "\"Open folders in Nexus\" (folders open in File Explorer again)"
+  zh-TW: "「在 Nexus 開啟資料夾」（資料夾改回由檔案總管開啟）"
+  zh-CN: "“在 Nexus 中打开文件夹”（文件夹改回由文件资源管理器打开）"
+  de: "„Ordner in Nexus öffnen“ (Ordner öffnen sich wieder im Datei-Explorer)"
+  es: "«Abrir carpetas en Nexus» (las carpetas vuelven a abrirse en el Explorador de archivos)"
+  pt-BR: "\"Abrir pastas no Nexus\" (as pastas voltam a abrir no Explorador de Arquivos)"
+  ja: "「フォルダーを Nexus で開く」（フォルダーは再びエクスプローラーで開きます）"
 uninstall.step_start_menu:
   en: "The Start menu shortcut"
   zh-TW: "開始功能表的捷徑"
@@ -9676,13 +9676,13 @@ uninstall.step_start_menu:
   pt-BR: O atalho do menu Iniciar
   ja: スタート メニューのショートカット
 uninstall.step_startup:
-  en: "The shortcut that starts NEXUS Explorer when you sign in"
-  zh-TW: "登入時啟動 NEXUS Explorer 的捷徑"
-  zh-CN: "登录时启动 NEXUS Explorer 的快捷方式"
-  de: Die Verknüpfung, die NEXUS Explorer bei der Anmeldung startet
-  es: El acceso directo que inicia NEXUS Explorer al iniciar sesión
-  pt-BR: O atalho que inicia o NEXUS Explorer ao entrar no Windows
-  ja: サインイン時に NEXUS Explorer を起動するショートカット
+  en: "The shortcut that starts Nexus when you sign in"
+  zh-TW: "登入時啟動 Nexus 的捷徑"
+  zh-CN: "登录时启动 Nexus 的快捷方式"
+  de: Die Verknüpfung, die Nexus bei der Anmeldung startet
+  es: El acceso directo que inicia Nexus al iniciar sesión
+  pt-BR: O atalho que inicia o Nexus ao entrar no Windows
+  ja: サインイン時に Nexus を起動するショートカット
 uninstall.step_passwords:
   en: "Saved SFTP and WebDAV passwords"
   zh-TW: "記住的 SFTP 與 WebDAV 密碼"
@@ -9756,29 +9756,29 @@ uninstall.step_keep_exe:
   pt-BR: "O programa permanece, pois foi instalado pelo %{manager}: remova-o com %{command}"
   ja: "%{manager} でインストールされたため、プログラムは残ります。%{command} で削除してください"
 uninstall.step_leave_to_setup:
-  en: "The program files, Start menu shortcut and entry in Settings › Apps go with NEXUS Explorer's uninstaller"
-  zh-TW: "程式檔案、開始功能表捷徑和「設定 › 應用程式」裡的項目，由 NEXUS Explorer 的解除安裝程式移除"
-  zh-CN: "程序文件、开始菜单快捷方式和“设置 › 应用”中的条目，由 NEXUS Explorer 的卸载程序移除"
-  de: Die Programmdateien, die Startmenü-Verknüpfung und der Eintrag unter Einstellungen › Apps werden vom Deinstallationsprogramm von NEXUS Explorer entfernt
-  es: Los archivos del programa, el acceso directo del menú Inicio y la entrada en Configuración › Aplicaciones se quitan con el desinstalador de NEXUS Explorer
-  pt-BR: Os arquivos do programa, o atalho do menu Iniciar e a entrada em Configurações › Aplicativos saem com o desinstalador do NEXUS Explorer
-  ja: プログラム ファイル、スタート メニューのショートカット、[設定] › [アプリ] の項目は、NEXUS Explorer のアンインストーラーで削除されます
+  en: "The program files, Start menu shortcut and entry in Settings › Apps go with Nexus's uninstaller"
+  zh-TW: "程式檔案、開始功能表捷徑和「設定 › 應用程式」裡的項目，由 Nexus 的解除安裝程式移除"
+  zh-CN: "程序文件、开始菜单快捷方式和“设置 › 应用”中的条目，由 Nexus 的卸载程序移除"
+  de: Die Programmdateien, die Startmenü-Verknüpfung und der Eintrag unter Einstellungen › Apps werden vom Deinstallationsprogramm von Nexus entfernt
+  es: Los archivos del programa, el acceso directo del menú Inicio y la entrada en Configuración › Aplicaciones se quitan con el desinstalador de Nexus
+  pt-BR: Os arquivos do programa, o atalho do menu Iniciar e a entrada em Configurações › Aplicativos saem com o desinstalador do Nexus
+  ja: プログラム ファイル、スタート メニューのショートカット、[設定] › [アプリ] の項目は、Nexus のアンインストーラーで削除されます
 uninstall.step_keep_shared:
-  en: "Another NEXUS Explorer stays at %{path}, so the search service, settings, saved passwords and index are kept for it"
-  zh-TW: "另一份 NEXUS Explorer 還在（%{path}），所以搜尋服務、設定、儲存的密碼和索引都留給它"
-  zh-CN: "另一份 NEXUS Explorer 还在（%{path}），所以搜索服务、设置、保存的密码和索引都留给它"
-  de: Ein anderes NEXUS Explorer bleibt unter %{path}, daher werden Suchdienst, Einstellungen, gespeicherte Kennwörter und Index dafür beibehalten
-  es: Otro NEXUS Explorer permanece en %{path}, por lo que se conservan para él el servicio de búsqueda, la configuración, las contraseñas guardadas y el índice
-  pt-BR: Outro NEXUS Explorer permanece em %{path}, então o serviço de pesquisa, as configurações, as senhas salvas e o índice são mantidos para ele
-  ja: 別の NEXUS Explorer が %{path} に残っているため、検索サービス、設定、保存したパスワード、インデックスはそちら用に残します
+  en: "Another Nexus stays at %{path}, so the search service, settings, saved passwords and index are kept for it"
+  zh-TW: "另一份 Nexus 還在（%{path}），所以搜尋服務、設定、儲存的密碼和索引都留給它"
+  zh-CN: "另一份 Nexus 还在（%{path}），所以搜索服务、设置、保存的密码和索引都留给它"
+  de: Ein anderes Nexus bleibt unter %{path}, daher werden Suchdienst, Einstellungen, gespeicherte Kennwörter und Index dafür beibehalten
+  es: Otro Nexus permanece en %{path}, por lo que se conservan para él el servicio de búsqueda, la configuración, las contraseñas guardadas y el índice
+  pt-BR: Outro Nexus permanece em %{path}, então o serviço de pesquisa, as configurações, as senhas salvas e o índice são mantidos para ele
+  ja: 別の Nexus が %{path} に残っているため、検索サービス、設定、保存したパスワード、インデックスはそちら用に残します
 uninstall.other_running:
-  en: "the NEXUS Explorer running now is another copy (%{path}), left open"
-  zh-TW: "正在執行的是另一份 NEXUS Explorer（%{path}），保持開著"
-  zh-CN: "正在运行的是另一份 NEXUS Explorer（%{path}），保持打开"
-  de: Das jetzt laufende NEXUS Explorer ist eine andere Kopie (%{path}) und bleibt geöffnet
-  es: el NEXUS Explorer en ejecución es otra copia (%{path}), se deja abierto
-  pt-BR: o NEXUS Explorer em execução agora é outra cópia (%{path}), deixada aberta
-  ja: 現在実行中の NEXUS Explorer は別のコピー (%{path}) のため、開いたままにします
+  en: "the Nexus running now is another copy (%{path}), left open"
+  zh-TW: "正在執行的是另一份 Nexus（%{path}），保持開著"
+  zh-CN: "正在运行的是另一份 Nexus（%{path}），保持打开"
+  de: Das jetzt laufende Nexus ist eine andere Kopie (%{path}) und bleibt geöffnet
+  es: el Nexus en ejecución es otra copia (%{path}), se deja abierto
+  pt-BR: o Nexus em execução agora é outra cópia (%{path}), deixada aberta
+  ja: 現在実行中の Nexus は別のコピー (%{path}) のため、開いたままにします
 uninstall.none:
   en: "nothing to remove"
   zh-TW: "沒有需要移除的"
@@ -9804,21 +9804,21 @@ uninstall.passwords_removed_other:
   pt-BR: "%{count} removidas"
   ja: "%{count} 件削除"
 uninstall.exe_later:
-  en: "deleted as soon as NEXUS Explorer has closed"
-  zh-TW: "NEXUS Explorer 關閉後就會刪除"
-  zh-CN: "NEXUS Explorer 关闭后即删除"
-  de: wird gelöscht, sobald NEXUS Explorer geschlossen ist
-  es: se elimina en cuanto NEXUS Explorer se cierre
-  pt-BR: excluído assim que o NEXUS Explorer fechar
-  ja: NEXUS Explorer を閉じた後すぐに削除されます
+  en: "deleted as soon as Nexus has closed"
+  zh-TW: "Nexus 關閉後就會刪除"
+  zh-CN: "Nexus 关闭后即删除"
+  de: wird gelöscht, sobald Nexus geschlossen ist
+  es: se elimina en cuanto Nexus se cierre
+  pt-BR: excluído assim que o Nexus fechar
+  ja: Nexus を閉じた後すぐに削除されます
 uninstall.still_running:
-  en: "NEXUS Explorer is still running; close it and try again"
-  zh-TW: "NEXUS Explorer 還在執行，請關閉後再試一次"
-  zh-CN: "NEXUS Explorer 仍在运行，请关闭后再试一次"
-  de: NEXUS Explorer läuft noch; schließen Sie es und versuchen Sie es erneut
-  es: NEXUS Explorer sigue en ejecución; ciérrelo y vuelva a intentarlo
-  pt-BR: O NEXUS Explorer ainda está em execução; feche-o e tente novamente
-  ja: NEXUS Explorer がまだ実行中です。閉じてからもう一度お試しください
+  en: "Nexus is still running; close it and try again"
+  zh-TW: "Nexus 還在執行，請關閉後再試一次"
+  zh-CN: "Nexus 仍在运行，请关闭后再试一次"
+  de: Nexus läuft noch; schließen Sie es und versuchen Sie es erneut
+  es: Nexus sigue en ejecución; ciérrelo y vuelva a intentarlo
+  pt-BR: O Nexus ainda está em execução; feche-o e tente novamente
+  ja: Nexus がまだ実行中です。閉じてからもう一度お試しください
 uninstall.exit_code:
   en: "not removed (exit code %{code})"
   zh-TW: "沒有移除（結束代碼 %{code}）"
@@ -9836,29 +9836,29 @@ uninstall.settings_unreadable:
   pt-BR: não foi possível ler o arquivo de configurações, então a opção foi deixada como estava
   ja: 設定ファイルを読み取れなかったため、設定はそのままにしました
 uninstall.refused:
-  en: "not deleted, %{path} is not NEXUS Explorer's own folder"
-  zh-TW: "沒有刪除，%{path} 不是 NEXUS Explorer 自己的資料夾"
-  zh-CN: "未删除，%{path} 不是 NEXUS Explorer 自己的文件夹"
-  de: nicht gelöscht, %{path} ist nicht der eigene Ordner von NEXUS Explorer
-  es: no se eliminó, %{path} no es la carpeta propia de NEXUS Explorer
-  pt-BR: não excluído, %{path} não é a pasta própria do NEXUS Explorer
-  ja: "%{path} は NEXUS Explorer 自身のフォルダーではないため、削除しませんでした"
+  en: "not deleted, %{path} is not Nexus's own folder"
+  zh-TW: "沒有刪除，%{path} 不是 Nexus 自己的資料夾"
+  zh-CN: "未删除，%{path} 不是 Nexus 自己的文件夹"
+  de: nicht gelöscht, %{path} ist nicht der eigene Ordner von Nexus
+  es: no se eliminó, %{path} no es la carpeta propia de Nexus
+  pt-BR: não excluído, %{path} não é a pasta própria do Nexus
+  ja: "%{path} は Nexus 自身のフォルダーではないため、削除しませんでした"
 uninstall.summary_ok:
-  en: "NEXUS Explorer was removed from this PC."
-  zh-TW: "已從這台電腦移除 NEXUS Explorer。"
-  zh-CN: "已从这台电脑卸载 NEXUS Explorer。"
-  de: NEXUS Explorer wurde von diesem PC entfernt.
-  es: NEXUS Explorer se quitó de este equipo.
-  pt-BR: O NEXUS Explorer foi removido deste computador.
-  ja: この PC から NEXUS Explorer を削除しました。
+  en: "Nexus was removed from this PC."
+  zh-TW: "已從這台電腦移除 Nexus。"
+  zh-CN: "已从这台电脑卸载 Nexus。"
+  de: Nexus wurde von diesem PC entfernt.
+  es: Nexus se quitó de este equipo.
+  pt-BR: O Nexus foi removido deste computador.
+  ja: この PC から Nexus を削除しました。
 uninstall.summary_failed:
-  en: "NEXUS Explorer was removed, but some steps didn't go through:"
-  zh-TW: "NEXUS Explorer 已移除，但有些步驟沒有完成："
-  zh-CN: "NEXUS Explorer 已卸载，但有些步骤没有完成："
-  de: "NEXUS Explorer wurde entfernt, aber einige Schritte sind fehlgeschlagen:"
-  es: "NEXUS Explorer se quitó, pero algunos pasos no se completaron:"
-  pt-BR: "O NEXUS Explorer foi removido, mas algumas etapas não foram concluídas:"
-  ja: "NEXUS Explorer を削除しましたが、完了しなかった手順があります:"
+  en: "Nexus was removed, but some steps didn't go through:"
+  zh-TW: "Nexus 已移除，但有些步驟沒有完成："
+  zh-CN: "Nexus 已卸载，但有些步骤没有完成："
+  de: "Nexus wurde entfernt, aber einige Schritte sind fehlgeschlagen:"
+  es: "Nexus se quitó, pero algunos pasos no se completaron:"
+  pt-BR: "O Nexus foi removido, mas algumas etapas não foram concluídas:"
+  ja: "Nexus を削除しましたが、完了しなかった手順があります:"
 
 # ─── Report a problem: privacy
 report.mask_names:

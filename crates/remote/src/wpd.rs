@@ -326,7 +326,7 @@ impl Open {
                 CoCreateInstance(&PortableDeviceValues, None, CLSCTX_INPROC_SERVER)
                     .map_err(wpd_error)?;
             client
-                .SetStringValue(&WPD_CLIENT_NAME, windows::core::w!("NEXUS Explorer"))
+                .SetStringValue(&WPD_CLIENT_NAME, windows::core::w!("Nexus"))
                 .map_err(wpd_error)?;
             device
                 .Open(PCWSTR(id.as_ptr()), &client)

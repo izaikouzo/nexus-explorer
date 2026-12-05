@@ -52,6 +52,7 @@ const KNOWN: &[&str] = &[
     "Microsoft",
     "Music",
     "NEXUS Explorer",
+    "Nexus",
     "OneDrive",
     "Packages",
     "Pictures",

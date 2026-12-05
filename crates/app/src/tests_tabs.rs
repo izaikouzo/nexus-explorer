@@ -2752,13 +2752,13 @@ fn window_title_follows_the_active_tab(cx: &mut TestAppContext) {
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
     wait_until(cx, &view, "alpha", loaded(r"C:\alpha"));
     cx.run_until_parked();
-    assert_eq!(cx.window_title().as_deref(), Some("alpha - NEXUS Explorer"));
+    assert_eq!(cx.window_title().as_deref(), Some("alpha - Nexus"));
     open_tabs(&ws, cx, &[r"C:\beta"]);
     cx.run_until_parked();
-    assert_eq!(cx.window_title().as_deref(), Some("beta - NEXUS Explorer"));
+    assert_eq!(cx.window_title().as_deref(), Some("beta - Nexus"));
     ws.update_in(cx, |ws, window, cx| ws.activate(0, window, cx));
     cx.run_until_parked();
-    assert_eq!(cx.window_title().as_deref(), Some("alpha - NEXUS Explorer"));
+    assert_eq!(cx.window_title().as_deref(), Some("alpha - Nexus"));
 }
 
 /// In a split tab the title follows the pane in use; a page names the window after the page.
@@ -2773,15 +2773,15 @@ fn window_title_follows_the_active_pane_and_names_pages(cx: &mut TestAppContext)
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
     wait_until(cx, &view, "alpha", loaded(r"C:\alpha"));
     let title = |cx: &mut VisualTestContext| cx.window_title().unwrap_or_default();
-    let page = |key: &str| format!("{} - NEXUS Explorer", t!(key));
+    let page = |key: &str| format!("{} - Nexus", t!(key));
 
     let (left, right) = split_to(&ws, cx, r"C:\beta");
     right.update(cx, |_, cx| cx.emit(ExplorerEvent::Activated));
     cx.run_until_parked();
-    assert_eq!(title(cx), "beta - NEXUS Explorer");
+    assert_eq!(title(cx), "beta - Nexus");
     left.update(cx, |_, cx| cx.emit(ExplorerEvent::Activated));
     cx.run_until_parked();
-    assert_eq!(title(cx), "alpha - NEXUS Explorer");
+    assert_eq!(title(cx), "alpha - Nexus");
 
     ws.update_in(cx, |ws, window, cx| {
         ws.open_external(Target::RecycleBin, Vec::new(), window, cx);
@@ -2799,7 +2799,7 @@ fn window_title_follows_the_active_pane_and_names_pages(cx: &mut TestAppContext)
     // Back to the split tab.
     ws.update_in(cx, |ws, window, cx| ws.activate(0, window, cx));
     cx.run_until_parked();
-    assert_eq!(title(cx), "alpha - NEXUS Explorer");
+    assert_eq!(title(cx), "alpha - Nexus");
 }
 
 // --- History menus that go stale, the timeline, pinned tabs (#152) ---
