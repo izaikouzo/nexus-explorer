@@ -185,6 +185,15 @@ Zed's Windows platform crate (Apache-2.0), unchanged except for:
   Gothic in an order per UI language), which covered no other language. Font names are still read in the user's locale, and no font cache depends on the layout
   locale. The user locale is kept without the buffer's trailing NULs, so it compares equal to the
   same name passed in. Worth offering upstream with the gpui-pre half.
+- NEXUS: WARP, the software rasterizer (`src/directx_devices.rs`; ADR-0002, option A). Taken from
+  rustyfiles' fork of this crate (<https://github.com/gelenmedya/gpui-pre-windows>, rev
+  `4ebb89d1d9961a1e21876e270c1af46e0469b4d5`, Apache-2.0): `get_hardware_adapter` skips software
+  adapters and returns an error instead of reaching `unreachable!()` when no hardware adapter can
+  make the device, and `get_warp_adapter` makes the device on WARP (`EnumWarpAdapter`, else
+  `D3D11CreateDevice` with `D3D_DRIVER_TYPE_WARP`). `DirectXDevices::new` uses WARP when
+  `NEXUS_RENDERER=cpu` (or `warp`) or when no hardware adapter works; `auto`/`gpu`/unset keep the
+  hardware adapter. Chosen once per process; the fork's hot swap between the two (`hybrid.rs`)
+  is not taken. An unknown feature level is logged instead of `unreachable!()`.
 
 ## gpui-pre 0.3.11
 

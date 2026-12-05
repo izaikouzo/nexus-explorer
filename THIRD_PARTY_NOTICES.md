@@ -16,6 +16,16 @@ Arke depends on GPUI as a library. `crates/app/src/text_input.rs` is adapted fro
 the changes. Full license text: in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) (under
 gpui-pre) and at <https://www.apache.org/licenses/LICENSE-2.0>
 
+## gpui-pre-windows fork by rustyfiles (WARP renderer)
+
+- License: Apache License 2.0
+- Copyright © Zed Industries, Inc. (GPUI); changes by Özer Güzel (gelenmedya) and rustyfiles contributors
+- Source: <https://github.com/gelenmedya/gpui-pre-windows> (rev `4ebb89d1d9961a1e21876e270c1af46e0469b4d5`)
+
+Nexus takes the WARP device creation and the hardware/software adapter split from this fork into
+`third_party/gpui-pre-windows/src/directx_devices.rs` (see `third_party/README.md`). The rest of the
+fork, including its renderer hot swap, is not used.
+
 ## nucleo (0.5) / nucleo-matcher
 
 - License: Mozilla Public License 2.0

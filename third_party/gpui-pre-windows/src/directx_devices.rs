@@ -5,8 +5,8 @@ use windows::Win32::{
     Foundation::HMODULE,
     Graphics::{
         Direct3D::{
-            D3D_DRIVER_TYPE_UNKNOWN, D3D_FEATURE_LEVEL, D3D_FEATURE_LEVEL_10_1,
-            D3D_FEATURE_LEVEL_11_0, D3D_FEATURE_LEVEL_11_1,
+            D3D_DRIVER_TYPE_UNKNOWN, D3D_DRIVER_TYPE_WARP, D3D_FEATURE_LEVEL,
+            D3D_FEATURE_LEVEL_10_1, D3D_FEATURE_LEVEL_11_0, D3D_FEATURE_LEVEL_11_1,
         },
         Direct3D11::{
             D3D11_CREATE_DEVICE_BGRA_SUPPORT, D3D11_CREATE_DEVICE_DEBUG,
@@ -14,8 +14,8 @@ use windows::Win32::{
             D3D11_SDK_VERSION, D3D11CreateDevice, ID3D11Device, ID3D11DeviceContext,
         },
         Dxgi::{
-            CreateDXGIFactory2, DXGI_CREATE_FACTORY_DEBUG, DXGI_CREATE_FACTORY_FLAGS,
-            IDXGIAdapter1, IDXGIFactory6,
+            CreateDXGIFactory2, DXGI_ADAPTER_FLAG_SOFTWARE, DXGI_CREATE_FACTORY_DEBUG,
+            DXGI_CREATE_FACTORY_FLAGS, IDXGIAdapter, IDXGIAdapter1, IDXGIDevice, IDXGIFactory6,
         },
     },
 };
@@ -23,7 +23,7 @@ use windows::core::Interface;
 
 // Arke: for `PendingDevices` and the per-device `ShaderCache`.
 use std::{
-    sync::{Arc, mpsc},
+    sync::{Arc, OnceLock, mpsc},
     time::Instant,
 };
 
@@ -53,13 +53,61 @@ pub(crate) struct DirectXDevices {
     pub(crate) shaders: Arc<ShaderCache>,
 }
 
+/// NEXUS (ADR-0002, option A): which device the renderer draws on, chosen once per process.
+///
+/// - `Auto` (default): a hardware adapter; if none can make a Direct3D 11 device, WARP.
+/// - `Cpu`: WARP, Microsoft's software rasterizer running the same shaders on the CPU. Lets a PC
+///   with a GPU check that the app works without one.
+///
+/// Read from `NEXUS_RENDERER` (`auto`, `gpu` = `auto`, `cpu`/`warp`). A change takes effect on the
+/// next start; there is no hot swap (rustyfiles' fork has one, see ADR-0002 option B).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum RendererChoice {
+    Auto,
+    Cpu,
+}
+
+impl RendererChoice {
+    fn parse(value: Option<&str>) -> Self {
+        match value.map(|v| v.trim().to_ascii_lowercase()).as_deref() {
+            Some("cpu" | "warp") => Self::Cpu,
+            Some("" | "auto" | "gpu") | None => Self::Auto,
+            Some(other) => {
+                log::warn!("NEXUS_RENDERER={other:?} is not auto, gpu or cpu; using auto");
+                Self::Auto
+            }
+        }
+    }
+
+    pub(crate) fn current() -> Self {
+        static CHOICE: OnceLock<RendererChoice> = OnceLock::new();
+        *CHOICE.get_or_init(|| {
+            let choice = Self::parse(std::env::var("NEXUS_RENDERER").ok().as_deref());
+            log::info!("renderer: {choice:?}");
+            choice
+        })
+    }
+}
+
 impl DirectXDevices {
     pub(crate) fn new() -> Result<Self> {
         let debug_layer_available = check_debug_layer_available();
         let dxgi_factory =
             get_dxgi_factory(debug_layer_available).context("Creating DXGI factory")?;
-        let (adapter, device, device_context, feature_level) =
-            get_adapter(&dxgi_factory, debug_layer_available).context("Getting DXGI adapter")?;
+        // NEXUS: the hardware adapter unless the choice is the CPU or no hardware adapter works;
+        // then WARP (from rustyfiles' gpui-pre-windows fork, Apache-2.0; see ADR-0002).
+        let hardware = match RendererChoice::current() {
+            RendererChoice::Cpu => None,
+            RendererChoice::Auto => get_hardware_adapter(&dxgi_factory, debug_layer_available)
+                .context("Getting a hardware DXGI adapter")
+                .map_err(|error| log::warn!("{error:#}; falling back to WARP"))
+                .ok(),
+        };
+        let (adapter, device, device_context, feature_level) = match hardware {
+            Some(created) => created,
+            None => get_warp_adapter(&dxgi_factory, debug_layer_available)
+                .context("Creating a WARP device")?,
+        };
         match feature_level {
             D3D_FEATURE_LEVEL_11_1 => {
                 log::info!("Created device with Direct3D 11.1 feature level.")
@@ -70,7 +118,7 @@ impl DirectXDevices {
             D3D_FEATURE_LEVEL_10_1 => {
                 log::info!("Created device with Direct3D 10.1 feature level.")
             }
-            _ => unreachable!(),
+            other => log::info!("Created device with feature level {other:?}."),
         }
 
         Ok(Self {
@@ -192,22 +240,33 @@ fn get_dxgi_factory(debug_layer_available: bool) -> Result<IDXGIFactory6> {
     unsafe { Ok(CreateDXGIFactory2(factory_flag)?) }
 }
 
-#[inline]
-fn get_adapter(
-    dxgi_factory: &IDXGIFactory6,
-    debug_layer_available: bool,
-) -> Result<(
+type CreatedDevice = (
     IDXGIAdapter1,
     ID3D11Device,
     ID3D11DeviceContext,
     D3D_FEATURE_LEVEL,
-)> {
+);
+
+/// The first hardware adapter that can make the device. Software adapters (WARP, the Microsoft
+/// Basic Render Driver) are skipped here; [`get_warp_adapter`] makes those on purpose.
+#[inline]
+fn get_hardware_adapter(
+    dxgi_factory: &IDXGIFactory6,
+    debug_layer_available: bool,
+) -> Result<CreatedDevice> {
     for adapter_index in 0.. {
-        let adapter: IDXGIAdapter1 = unsafe { dxgi_factory.EnumAdapters(adapter_index)?.cast()? };
+        let Ok(adapter) = (unsafe { dxgi_factory.EnumAdapters(adapter_index) }) else {
+            break;
+        };
+        let adapter: IDXGIAdapter1 = adapter.cast()?;
         if let Ok(desc) = unsafe { adapter.GetDesc1() } {
             let gpu_name = String::from_utf16_lossy(&desc.Description)
                 .trim_matches(char::from(0))
                 .to_string();
+            if desc.Flags & (DXGI_ADAPTER_FLAG_SOFTWARE.0 as u32) != 0 {
+                log::info!("Skipping software adapter: {}", gpu_name);
+                continue;
+            }
             log::info!("Using GPU: {}", gpu_name);
         }
         // Check to see whether the adapter supports Direct3D 11 and create
@@ -226,7 +285,59 @@ fn get_adapter(
         }
     }
 
-    unreachable!()
+    Err(anyhow::anyhow!("no hardware adapter supports Direct3D 11"))
+}
+
+/// NEXUS: the device on WARP, Microsoft's software rasterizer (from rustyfiles' fork, Apache-2.0).
+///
+/// Prefers the explicit WARP adapter from DXGI; if that fails, uses
+/// `D3D11CreateDevice(None, D3D_DRIVER_TYPE_WARP, ..)` and asks the device for its adapter.
+fn get_warp_adapter(
+    dxgi_factory: &IDXGIFactory6,
+    debug_layer_available: bool,
+) -> Result<CreatedDevice> {
+    if let Ok(adapter) = unsafe { dxgi_factory.EnumWarpAdapter::<IDXGIAdapter1>() } {
+        let mut context: Option<ID3D11DeviceContext> = None;
+        let mut feature_level = D3D_FEATURE_LEVEL::default();
+        match get_device(
+            &adapter,
+            Some(&mut context),
+            Some(&mut feature_level),
+            debug_layer_available,
+        ) {
+            Ok(device) => {
+                log::info!("Using WARP software rasterizer (via DXGI WARP adapter)");
+                return Ok((adapter, device, context.unwrap(), feature_level));
+            }
+            Err(err) => log::warn!("WARP adapter device creation failed: {err:#}"),
+        }
+    }
+
+    let mut device: Option<ID3D11Device> = None;
+    let mut context: Option<ID3D11DeviceContext> = None;
+    let mut feature_level = D3D_FEATURE_LEVEL::default();
+    unsafe {
+        D3D11CreateDevice(
+            None::<&IDXGIAdapter>,
+            D3D_DRIVER_TYPE_WARP,
+            HMODULE::default(),
+            D3D11_CREATE_DEVICE_BGRA_SUPPORT,
+            Some(&[
+                D3D_FEATURE_LEVEL_11_1,
+                D3D_FEATURE_LEVEL_11_0,
+                D3D_FEATURE_LEVEL_10_1,
+            ]),
+            D3D11_SDK_VERSION,
+            Some(&mut device),
+            Some(&mut feature_level),
+            Some(&mut context),
+        )
+        .context("D3D11CreateDevice(WARP)")?;
+    }
+    let device = device.context("WARP device missing")?;
+    let adapter: IDXGIAdapter1 = unsafe { device.cast::<IDXGIDevice>()?.GetAdapter()?.cast()? };
+    log::info!("Using WARP software rasterizer (via D3D_DRIVER_TYPE_WARP)");
+    Ok((adapter, device, context.context("WARP context missing")?, feature_level))
 }
 
 #[inline]
@@ -286,6 +397,31 @@ fn get_device(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn renderer_choice_reads_the_variable() {
+        assert_eq!(RendererChoice::parse(None), RendererChoice::Auto);
+        assert_eq!(RendererChoice::parse(Some("")), RendererChoice::Auto);
+        assert_eq!(RendererChoice::parse(Some("auto")), RendererChoice::Auto);
+        assert_eq!(RendererChoice::parse(Some("GPU")), RendererChoice::Auto);
+        assert_eq!(RendererChoice::parse(Some("cpu")), RendererChoice::Cpu);
+        assert_eq!(RendererChoice::parse(Some(" Warp ")), RendererChoice::Cpu);
+        assert_eq!(RendererChoice::parse(Some("fast")), RendererChoice::Auto);
+    }
+
+    #[test]
+    fn warp_makes_a_device() -> Result<()> {
+        // WARP ships with Windows, so this works on any test machine, GPU or not.
+        let factory = get_dxgi_factory(false)?;
+        let (adapter, ..) = get_warp_adapter(&factory, false)?;
+        let desc = unsafe { adapter.GetDesc1() }?;
+        assert_ne!(
+            desc.Flags & (DXGI_ADAPTER_FLAG_SOFTWARE.0 as u32),
+            0,
+            "WARP is a software adapter"
+        );
+        Ok(())
+    }
 
     #[test]
     fn devices_made_ahead_bring_their_shaders() -> Result<()> {
