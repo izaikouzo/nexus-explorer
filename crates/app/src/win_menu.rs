@@ -625,7 +625,7 @@ extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM)
 
 /// Hidden zero-size owner window for extensions; only receives messages.
 fn create_owner_window() -> Option<HWND> {
-    let class = w!("ArkeShellMenuOwner");
+    let class = w!("NexusExplorerShellMenuOwner");
     let wc = WNDCLASSW {
         lpfnWndProc: Some(wndproc),
         lpszClassName: class,

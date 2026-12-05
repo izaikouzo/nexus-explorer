@@ -89,7 +89,7 @@ pub(crate) const VERSION: u64 = 1;
 const PROBE_TIMEOUT: Duration = Duration::from_millis(500);
 
 /// The class of Arke's normal windows (`third_party/gpui-pre-windows`).
-const WINDOW_CLASS: &str = "ArkeWindow";
+const WINDOW_CLASS: &str = "NexusExplorerWindow";
 
 // ─── Requests
 

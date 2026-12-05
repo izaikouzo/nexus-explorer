@@ -86,7 +86,7 @@ pub(crate) fn set_visible(visible: bool) -> bool {
         let class = WNDCLASSW {
             lpfnWndProc: Some(window_proc),
             hInstance: module.into(),
-            lpszClassName: w!("ArkeTray"),
+            lpszClassName: w!("NexusExplorerTray"),
             ..Default::default()
         };
         RegisterClassW(&raw const class);
@@ -96,7 +96,7 @@ pub(crate) fn set_visible(visible: bool) -> bool {
         );
         let created = CreateWindowExW(
             WINDOW_EX_STYLE(0),
-            w!("ArkeTray"),
+            w!("NexusExplorerTray"),
             w!("Arke"),
             WINDOW_STYLE(0),
             0,

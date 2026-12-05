@@ -357,15 +357,15 @@ fn create_window() -> Option<HWND> {
         let class = WNDCLASSW {
             lpfnWndProc: Some(wndproc),
             hInstance: instance,
-            lpszClassName: w!("ArkeClipboardOwner"),
+            lpszClassName: w!("NexusExplorerClipboardOwner"),
             ..Default::default()
         };
         // 0 if it exists already, which is fine: the window is created either way.
         RegisterClassW(&raw const class);
         CreateWindowExW(
             WINDOW_EX_STYLE(0),
-            w!("ArkeClipboardOwner"),
-            w!("arke-clipboard"),
+            w!("NexusExplorerClipboardOwner"),
+            w!("nexus-clipboard"),
             WINDOW_STYLE(0),
             0,
             0,

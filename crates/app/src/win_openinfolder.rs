@@ -581,7 +581,7 @@ fn register(
     location: &Pidl,
     shared: &Arc<Shared>,
 ) -> windows::core::Result<Registration> {
-    let class = windows::core::w!("ArkeShellWindow");
+    let class = windows::core::w!("NexusExplorerShellWindow");
     // SAFETY: registers a window class of this module; the window procedure is defined above.
     let hwnd = unsafe {
         let instance = GetModuleHandleW(None)?;

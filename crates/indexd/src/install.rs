@@ -34,10 +34,10 @@ use windows::Win32::System::Threading::{OpenProcess, PROCESS_SYNCHRONIZE, WaitFo
 use windows::Win32::UI::Shell::{FOLDERID_ProgramFiles, KNOWN_FOLDER_FLAG, SHGetKnownFolderPath};
 use windows::core::{PCWSTR, PWSTR};
 
-const DISPLAY_NAME: &str = "Arke Index";
-const DESCRIPTION: &str = "Lets Arke see file changes on NTFS drives instantly, including \
-    changes made while Arke was closed (reads the change journal; never reads file contents). \
-    Installed only when you choose it in Arke; remove it there.";
+const DISPLAY_NAME: &str = "NEXUS Explorer Index";
+const DESCRIPTION: &str = "Lets NEXUS Explorer see file changes on NTFS drives instantly, including \
+    changes made while NEXUS Explorer was closed (reads the change journal; never reads file contents). \
+    Installed only when you choose it in NEXUS Explorer; remove it there.";
 
 struct Handle(SC_HANDLE);
 
@@ -190,7 +190,7 @@ pub(crate) fn install_path() -> Option<PathBuf> {
     let dir = unsafe { raw.to_string() }.ok();
     // SAFETY: raw was allocated by SHGetKnownFolderPath.
     unsafe { CoTaskMemFree(Some(raw.0.cast())) };
-    Some(PathBuf::from(dir?).join("Arke").join("arke-indexd.exe"))
+    Some(PathBuf::from(dir?).join("NEXUS Explorer").join("arke-indexd.exe"))
 }
 
 fn manager(access: u32) -> Result<Handle, InstallError> {
@@ -595,7 +595,7 @@ mod tests {
     #[test]
     fn installs_under_program_files() {
         let p = install_path().unwrap();
-        assert!(p.ends_with(r"Arke\arke-indexd.exe"));
+        assert!(p.ends_with(r"NEXUS Explorer\arke-indexd.exe"));
         assert!(p.starts_with(std::env::var("ProgramFiles").unwrap()));
     }
 }

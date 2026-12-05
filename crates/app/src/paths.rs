@@ -16,7 +16,14 @@
 use std::path::PathBuf;
 
 /// The folder name under each root.
-pub(crate) const APP_DIR: &str = "Arke";
+pub(crate) const APP_DIR: &str = "NEXUS Explorer";
+
+/// NEXUS: the folder in `%TEMP%` for what is dragged out of virtual sources
+/// (`explorer_dnd_hold.rs`).
+pub(crate) const DROPS_DIR: &str = "NEXUS Explorer drops";
+
+/// NEXUS: the name of the Start menu and Startup shortcuts.
+pub(crate) const SHORTCUT_NAME: &str = "NEXUS Explorer.lnk";
 
 /// `%APPDATA%` itself (the roaming profile), for what lives outside Arke's folder, like the
 /// Start menu shortcuts.
@@ -127,6 +134,6 @@ mod tests {
 
     #[test]
     fn remote_downloads_go_to_the_temp_folder() {
-        assert!(remote_cache_dir().ends_with(r"Arke\remote"));
+        assert!(remote_cache_dir().ends_with(r"NEXUS Explorer\remote"));
     }
 }

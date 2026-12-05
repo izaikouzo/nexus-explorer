@@ -2009,7 +2009,7 @@ fn run(window: isize, visit: FolderVisit, running: &Arc<Running>) {
 
 /// The visit's message-only window.
 fn message_window() -> windows::core::Result<HWND> {
-    let class = windows::core::w!("ArkeFolderVisit");
+    let class = windows::core::w!("NexusExplorerFolderVisit");
     // SAFETY: registers a window class of this module (twice fails harmlessly) and creates a
     // message-only window of it on this thread.
     unsafe {
