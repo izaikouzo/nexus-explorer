@@ -560,7 +560,7 @@ pub(crate) struct Settings {
     /// Arke's Quick Look (`external.rs`). Empty: off. Before 0.10 `space_quicklook` (see
     /// [`Settings::migrate_external_tools`]).
     pub(crate) external_preview: String,
-    /// Ctrl+T searches the whole PC. Needs an index, off by default.
+    /// Ctrl+T searches the whole PC. Needs an index. Nexus: on by default (local fixed drives only).
     pub(crate) global_search: bool,
     /// Global search skips build and package cache folders (`node_modules`, Rust `target`, ...).
     pub(crate) search_skip_build_dirs: bool,
@@ -570,6 +570,7 @@ pub(crate) struct Settings {
     /// Network locations added to global search by the user. One index each; the last index is used when offline.
     pub(crate) search_network: Vec<PathBuf>,
     /// Also add network drives and recently opened shares to global search automatically.
+    /// Nexus: off by default, so turning global search on never walks a NAS unasked.
     pub(crate) search_network_auto: bool,
     /// Auto-added network locations the user removed.
     pub(crate) search_network_excluded: Vec<PathBuf>,
@@ -821,9 +822,9 @@ impl Default for Settings {
             density: Density::default(),
             preview_pane: false,
             external_preview: String::new(),
-            global_search: false,
+            global_search: true,
             search_network: Vec::new(),
-            search_network_auto: true,
+            search_network_auto: false,
             search_network_excluded: Vec::new(),
             search_skipped_drives: Vec::new(),
             search_excluded: Vec::new(),
@@ -1791,6 +1792,8 @@ mod tests {
             search_network: vec![p(r"\\nas\manual")],
             net_places: vec![p(r"\\nas\recent"), p(r"\\nas\manual")],
             search_network_excluded: vec![p(r"\\nas\recent")],
+            // Off by default in Nexus; this test covers the merge with it on.
+            search_network_auto: true,
             ..Settings::default()
         };
         assert_eq!(

@@ -6926,6 +6926,12 @@ fn search_box_scopes_reach_the_whole_computer(cx: &mut TestAppContext) {
     let (ws, cx) = setup_workspace_with(cx, Arc::clone(&fs), Arc::clone(&shell), r"C:\t");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
     wait_until(cx, &view, "load", loaded(r"C:\t"));
+    // Nexus turns whole-PC search on by default; this test starts from it off.
+    cx.update(|_, cx| {
+        crate::settings::SettingsStore::global(cx)
+            .update(cx, |s, cx| s.update(|st| st.global_search = false, cx));
+    });
+    cx.run_until_parked();
     let global = cx.update(|_, cx| {
         GlobalSearch::init(
             Arc::clone(&fs) as Arc<dyn arke_core::Fs>,
@@ -6935,7 +6941,7 @@ fn search_box_scopes_reach_the_whole_computer(cx: &mut TestAppContext) {
             cx,
         )
     });
-    assert!(!global.update(cx, |g, _| g.enabled()), "off by default");
+    assert!(!global.update(cx, |g, _| g.enabled()), "off here");
 
     // This folder, subfolders, whole PC; the query stays.
     cx.dispatch_action(FocusFilter);
@@ -8152,7 +8158,13 @@ fn search_settings_need_search_this_pc(cx: &mut TestAppContext) {
         ws.settings_category_for_test(&t!("settings.search"), cx);
     });
     cx.run_until_parked();
-    assert!(!settings(cx).global_search, "off by default");
+    // Nexus turns whole-PC search on by default; these tests start from it off.
+    cx.update(|_, cx| {
+        crate::settings::SettingsStore::global(cx)
+            .update(cx, |s, cx| s.update(|st| st.global_search = false, cx));
+    });
+    cx.run_until_parked();
+    assert!(!settings(cx).global_search, "off here");
     let click_switch = |cx: &mut VisualTestContext| {
         let bounds = cx
             .debug_bounds("search-skip-build")
@@ -8186,7 +8198,13 @@ fn the_wheel_over_dimmed_settings_scrolls_the_page(cx: &mut TestAppContext) {
         ws.settings_category_for_test(&t!("settings.search"), cx);
     });
     cx.run_until_parked();
-    assert!(!settings(cx).global_search, "off by default");
+    // Nexus turns whole-PC search on by default; these tests start from it off.
+    cx.update(|_, cx| {
+        crate::settings::SettingsStore::global(cx)
+            .update(cx, |s, cx| s.update(|st| st.global_search = false, cx));
+    });
+    cx.run_until_parked();
+    assert!(!settings(cx).global_search, "off here");
     let page = |cx: &mut VisualTestContext| {
         ws.update(cx, |ws, _| ws.settings_scroll_for_test())
             .expect("settings should be open")
