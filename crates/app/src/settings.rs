@@ -644,6 +644,7 @@ pub(crate) struct Settings {
     /// Off: every tab keeps its own view and sort, following the defaults until changed.
     pub(crate) remember_folder_views: bool,
     /// Keep running in the background after the last window closes, for faster reopening.
+    /// NEXUS: off by default (no residency unless the user turns it on).
     pub(crate) keep_running: bool,
     /// Show folders opened from anywhere in Arke instead of File Explorer (`win_takeover.rs`).
     /// Only while Arke runs in the background; needs `keep_running`.
@@ -859,7 +860,7 @@ impl Default for Settings {
             folders: FolderOrder::default(),
             default_view: ViewMode::default(),
             remember_folder_views: true,
-            keep_running: true,
+            keep_running: false,
             open_folders_in_arke: false,
             win_e_opens_arke: false,
             single_window: true,
@@ -905,7 +906,8 @@ impl Default for Settings {
             shortcuts: std::collections::BTreeMap::new(),
             recent_commands: Vec::new(),
             update_channel_choice: None,
-            update_auto: true,
+            // NEXUS: no automatic updates by default (docs/05: no self-update in the first release).
+            update_auto: false,
             update_checked: None,
             update_dismissed: None,
             update_route: String::new(),
@@ -2396,10 +2398,13 @@ mod tests {
         assert!(
             old.show_extensions
                 && old.show_thumbnails
-                && old.keep_running
                 && old.fast_recycle
                 && old.fast_copy,
             "new switches default to on"
+        );
+        assert!(
+            !old.keep_running && !old.update_auto,
+            "NEXUS: residency and automatic updates are opt-in"
         );
         assert!(
             !old.open_folders_in_arke,

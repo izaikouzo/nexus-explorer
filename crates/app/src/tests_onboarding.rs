@@ -179,6 +179,8 @@ fn folder_handling_waits_for_next(cx: &mut TestAppContext) {
 #[gpui::test]
 fn keep_running_can_only_go_off_without_taking_over(cx: &mut TestAppContext) {
     let (_ws, cx) = start(cx);
+    // NEXUS starts with keep_running off; this test is about turning it off, so start from on.
+    change(cx, |s| s.keep_running = true);
     first_run(cx);
     click(cx, "welcome-next");
     click(cx, "welcome-next");
