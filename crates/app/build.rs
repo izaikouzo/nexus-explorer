@@ -105,9 +105,9 @@ fn delay_load() {
         return;
     }
     for dll in DELAY_LOADED {
-        println!("cargo:rustc-link-arg-bin=arke=/DELAYLOAD:{dll}");
+        println!("cargo:rustc-link-arg-bin=nexus=/DELAYLOAD:{dll}");
     }
-    println!("cargo:rustc-link-arg-bin=arke=delayimp.lib");
+    println!("cargo:rustc-link-arg-bin=nexus=delayimp.lib");
 }
 
 fn main() {

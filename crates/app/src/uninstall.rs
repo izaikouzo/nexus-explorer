@@ -38,7 +38,7 @@ use rust_i18n::t;
 
 use crate::update::PackageManager;
 
-/// `arke.exe --uninstall ...`
+/// `nexus.exe --uninstall ...`
 pub(crate) const ARG: &str = "--uninstall";
 const KEEP_SETTINGS: &str = "--keep-settings";
 const QUIET: &str = "--quiet";
@@ -164,20 +164,21 @@ pub(crate) fn other_copies(exe: &Path) -> Vec<PathBuf> {
         .filter_map(|root| {
             crate::win::read_reg_string(root, SETUP_UNINSTALL_KEY, "InstallLocation")
         })
-        .map(|dir| PathBuf::from(dir).join("arke.exe"))
+        .map(|dir| PathBuf::from(dir).join("nexus.exe"))
         .collect();
     if let Some(local) = env("LOCALAPPDATA") {
-        candidates.push(local.join(r"Programs\Arke\arke.exe"));
-        // winget's portable install: Packages\Koimsurai.Arke_<source>\arke.exe
+        candidates.push(local.join(r"Programs\NEXUS Explorer\nexus.exe"));
+        // winget's portable install: Packages\<package id>_<source>\nexus.exe.
+        // NEXUS: placeholder id until a winget package exists (upstream's id is Koimsurai.Arke).
         if let Ok(dirs) = std::fs::read_dir(local.join(r"Microsoft\WinGet\Packages")) {
             candidates.extend(
                 dirs.flatten()
                     .filter(|d| {
                         d.file_name()
                             .to_string_lossy()
-                            .starts_with("Koimsurai.Arke_")
+                            .starts_with("NexusExplorer.NexusExplorer_")
                     })
-                    .map(|d| d.path().join("arke.exe")),
+                    .map(|d| d.path().join("nexus.exe")),
             );
         }
     }
@@ -191,7 +192,7 @@ pub(crate) fn other_copies(exe: &Path) -> Vec<PathBuf> {
         scoop_roots
             .into_iter()
             .flatten()
-            .map(|root| root.join(r"apps\arke\current\arke.exe")),
+            .map(|root| root.join(r"apps\nexus\current\nexus.exe")),
     );
     candidates.extend(running_copies());
     distinct_others(exe, candidates)
@@ -209,8 +210,8 @@ fn distinct_others(exe: &Path, candidates: impl IntoIterator<Item = PathBuf>) ->
     out
 }
 
-/// The exes of Arke processes in this session (`arke*.exe`, not the search service, which runs
-/// in session 0 as `arke-indexd.exe`).
+/// The exes of Arke processes in this session (`nexus*.exe`, not the search service, which runs
+/// in session 0 as `nexus-indexd.exe`).
 fn running_copies() -> Vec<PathBuf> {
     use windows::Win32::System::ProcessStatus::EnumProcesses;
     use windows::Win32::System::RemoteDesktop::ProcessIdToSessionId;
@@ -240,7 +241,7 @@ fn running_copies() -> Vec<PathBuf> {
             let stem = path
                 .file_stem()
                 .map_or_default(|n| n.to_string_lossy().to_lowercase());
-            is_exe && stem.starts_with("arke") && stem != "arke-indexd"
+            is_exe && stem.starts_with("nexus") && stem != "nexus-indexd"
         })
         .collect()
 }
@@ -807,7 +808,7 @@ mod tests {
 
     fn machine(root: &Path) -> Machine {
         Machine {
-            exe: root.join("Tools").join("arke.exe"),
+            exe: root.join("Tools").join("nexus.exe"),
             appdata: Some(root.join("Roaming")),
             local_appdata: Some(root.join("Local")),
             manager: None,
@@ -867,7 +868,7 @@ mod tests {
                 Step::ClearJumpList,
                 Step::DeleteData(PathBuf::from(r"C:\Users\me\AppData\Local\NEXUS Explorer")),
                 Step::DeleteSettings(PathBuf::from(r"C:\Users\me\AppData\Roaming\NEXUS Explorer")),
-                Step::DeleteExe(PathBuf::from(r"C:\Users\me\AppData\Tools\arke.exe")),
+                Step::DeleteExe(PathBuf::from(r"C:\Users\me\AppData\Tools\nexus.exe")),
             ]
         );
     }
@@ -877,7 +878,7 @@ mod tests {
     #[test]
     fn another_copy_keeps_what_is_shared() {
         let root = Path::new(r"C:\Users\me\AppData");
-        let other = PathBuf::from(r"C:\Users\me\AppData\Local\Programs\Arke\arke.exe");
+        let other = PathBuf::from(r"C:\Users\me\AppData\Local\Programs\NEXUS Explorer\nexus.exe");
         let mut m = machine(root);
         m.service = true;
         m.others = vec![other.clone()];
@@ -905,7 +906,7 @@ mod tests {
                             r"C:\Users\me\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup\NEXUS Explorer.lnk"
                         )
                     ),
-                    Step::DeleteExe(PathBuf::from(r"C:\Users\me\AppData\Tools\arke.exe")),
+                    Step::DeleteExe(PathBuf::from(r"C:\Users\me\AppData\Tools\nexus.exe")),
                 ]
             );
         }
@@ -928,9 +929,9 @@ mod tests {
         let tmp_dir = tempfile::tempdir().unwrap();
         let dir = tmp_dir.path().to_path_buf();
         let (me, other, missing) = (
-            dir.join("a").join("arke.exe"),
-            dir.join("b").join("arke.exe"),
-            dir.join("c").join("arke.exe"),
+            dir.join("a").join("nexus.exe"),
+            dir.join("b").join("nexus.exe"),
+            dir.join("c").join("nexus.exe"),
         );
         for exe in [&me, &other] {
             std::fs::create_dir_all(exe.parent().unwrap()).unwrap();
@@ -943,17 +944,17 @@ mod tests {
 
     #[test]
     fn matches_its_own_exe_only() {
-        let exe = Path::new(r"C:\Users\me\AppData\Local\Programs\Arke\arke.exe");
+        let exe = Path::new(r"C:\Users\me\AppData\Local\Programs\NEXUS Explorer\nexus.exe");
         assert!(crate::instance::same_file(
-            Path::new(r"c:\users\ME\appdata\local\programs\arke\ARKE.EXE"),
+            Path::new(r"c:\users\ME\appdata\local\programs\nexus explorer\NEXUS.EXE"),
             exe
         ));
         assert!(!crate::instance::same_file(
-            Path::new(r"D:\Arke\arke.exe"),
+            Path::new(r"D:\Arke\nexus.exe"),
             exe
         ));
         assert!(!crate::instance::same_file(
-            Path::new(r"C:\Users\me\AppData\Local\Programs\Arke\arke.exe.old"),
+            Path::new(r"C:\Users\me\AppData\Local\Programs\NEXUS Explorer\nexus.exe.old"),
             exe
         ));
     }
@@ -962,7 +963,7 @@ mod tests {
     fn leaves_an_installed_copy_to_its_uninstaller() {
         let root = Path::new(r"C:\Users\me\AppData");
         let mut m = machine(root);
-        m.exe = PathBuf::from(r"C:\Users\me\AppData\Local\Programs\Arke\arke.exe");
+        m.exe = PathBuf::from(r"C:\Users\me\AppData\Local\Programs\NEXUS Explorer\nexus.exe");
         m.setup = true;
         let steps = plan(&m, false);
         assert_eq!(steps.last(), Some(&Step::LeaveToSetup));
@@ -986,7 +987,7 @@ mod tests {
     fn keeps_settings_and_package_managed_exes() {
         let root = Path::new(r"C:\Users\me\AppData");
         let mut m = machine(root);
-        m.exe = PathBuf::from(r"C:\Users\me\scoop\apps\arke\current\arke.exe");
+        m.exe = PathBuf::from(r"C:\Users\me\scoop\apps\nexus\current\nexus.exe");
         m.manager = crate::update::package_manager_for(&m.exe, &[]);
         let steps = plan(&m, true);
         assert!(
@@ -1010,14 +1011,14 @@ mod tests {
         assert_eq!(steps.last(), Some(&Step::KeepExe(PackageManager::Scoop)));
         // winget's portable folder too; a plain folder is Arke's to delete.
         let winget = PathBuf::from(
-            r"C:\Users\me\AppData\Local\Microsoft\WinGet\Packages\Koimsurai.Arke_x\arke.exe",
+            r"C:\Users\me\AppData\Local\Microsoft\WinGet\Packages\NexusExplorer.NexusExplorer_x\nexus.exe",
         );
         m.manager = crate::update::package_manager_for(&winget, &[]);
         assert_eq!(
             plan(&m, false).last(),
             Some(&Step::KeepExe(PackageManager::Winget))
         );
-        m.exe = PathBuf::from(r"D:\Apps\Arke\arke.exe");
+        m.exe = PathBuf::from(r"D:\Apps\Arke\nexus.exe");
         m.manager = crate::update::package_manager_for(&m.exe, &[]);
         assert_eq!(
             plan(&m, false).last(),
@@ -1088,15 +1089,15 @@ mod tests {
 
     #[test]
     fn exe_deletion_quotes_the_path_and_retries() {
-        let exe = Path::new(r"C:\Program Files (x86)\My Tools & Co\arke.exe");
+        let exe = Path::new(r"C:\Program Files (x86)\My Tools & Co\nexus.exe");
         assert!(check_exe(exe).is_ok());
         let command = delete_exe_command(exe);
-        assert!(command.contains(r#"del /f /q "C:\Program Files (x86)\My Tools & Co\arke.exe""#));
-        assert!(command.contains(r#""C:\Program Files (x86)\My Tools & Co\arke.exe.old""#));
+        assert!(command.contains(r#"del /f /q "C:\Program Files (x86)\My Tools & Co\nexus.exe""#));
+        assert!(command.contains(r#""C:\Program Files (x86)\My Tools & Co\nexus.exe.old""#));
         assert!(command.contains("for /l %i in (1,1,60)"));
-        assert!(check_exe(Path::new(r"C:\x\100%\arke.exe")).is_err());
+        assert!(check_exe(Path::new(r"C:\x\100%\nexus.exe")).is_err());
         assert!(check_exe(Path::new(r"C:\x\arke.dll")).is_err());
-        assert!(check_exe(Path::new(r"arke.exe")).is_err());
+        assert!(check_exe(Path::new(r"nexus.exe")).is_err());
     }
 
     #[test]
@@ -1141,7 +1142,7 @@ mod tests {
         );
         assert!(label(&Step::KeepForRetry(settings.clone())).contains(r"Roaming\NEXUS Explorer"));
         assert!(matches!(
-            run_step(&Step::KeepForRetry(settings), Path::new(r"C:\x\arke.exe")),
+            run_step(&Step::KeepForRetry(settings), Path::new(r"C:\x\nexus.exe")),
             Outcome::Skipped(_)
         ));
     }

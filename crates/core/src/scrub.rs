@@ -51,6 +51,7 @@ const KNOWN: &[&str] = &[
     "LocalLow",
     "Microsoft",
     "Music",
+    "NEXUS Explorer",
     "OneDrive",
     "Packages",
     "Pictures",
@@ -72,6 +73,7 @@ const KNOWN: &[&str] = &[
     "updates",
     // Arke's own files
     "arke.exe",
+    "nexus.exe",
     "arke.log",
     "folder_views.json",
     "index.bin",
