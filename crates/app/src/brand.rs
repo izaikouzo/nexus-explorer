@@ -9,6 +9,9 @@ use gpui::{AnyElement, Image, ImageFormat, IntoElement, ParentElement, Styled, d
 
 use crate::theme;
 
+/// NEXUS: the product name shown in window titles, the tray, the About page and shell integration.
+pub(crate) const NAME: &str = "NEXUS Explorer";
+
 static SMALL: LazyLock<Arc<Image>> =
     LazyLock::new(|| png(include_bytes!("../assets/brand/arke-32.png")));
 static LARGE: LazyLock<Arc<Image>> =
