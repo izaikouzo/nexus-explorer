@@ -1486,4 +1486,88 @@ mod tests {
             huge_len / 1024
         );
     }
+
+    // ---- Nexus M02 search contract (specs/m02-search/spec.md), conformance tests ----
+
+    fn exact(text: &str) -> Query {
+        Query {
+            names: NameMatch::Exact,
+            ..Query::parse(text, Clock::default())
+        }
+    }
+
+    fn sorted(r: &SearchResults) -> Vec<String> {
+        let mut v = rels(r);
+        v.sort();
+        v
+    }
+
+    /// S4: Japanese, emoji and mixed-case names are found whole, at any depth.
+    #[test]
+    fn contract_s4_japanese_emoji_and_case() {
+        let fs = FakeFs::new();
+        fs.insert_dir(
+            r"C:\s",
+            vec![
+                file("報告書_2026.txt"),
+                file("REPORT_final.pdf"),
+                file("テスト資料.docx"),
+                file("📷写真メモ.txt"),
+                dir("深い"),
+            ],
+        );
+        fs.insert_dir(r"C:\s\深い", vec![dir("さらに深い")]);
+        fs.insert_dir(r"C:\s\深い\さらに深い", vec![file("奥の報告.txt")]);
+        let (sink, rx) = collect();
+        let svc = SearchService::new(fs, sink);
+
+        let g = svc.start_parsed(PathBuf::from(r"C:\s"), false, exact("報告"));
+        assert_eq!(
+            sorted(&settle(&rx, g)),
+            ["報告書_2026.txt", r"深い\さらに深い\奥の報告.txt"]
+        );
+        let g = svc.set_parsed(exact("写真"));
+        assert_eq!(rels(&settle(&rx, g)), ["📷写真メモ.txt"]);
+        let g = svc.set_parsed(exact("report"));
+        assert_eq!(rels(&settle(&rx, g)), ["REPORT_final.pdf"]);
+        let g = svc.set_parsed(exact("テスト"));
+        assert_eq!(rels(&settle(&rx, g)), ["テスト資料.docx"]);
+    }
+
+    /// S2: after the query changes, the final result of the new generation holds only matches of
+    /// the new query, and nothing of an older generation arrives after it.
+    #[test]
+    fn contract_s2_no_stale_results_after_the_query_changes() {
+        let fs = FakeFs::new();
+        fs.insert_dir(r"C:\s", vec![dir("a"), file("apple.txt"), file("banana.txt")]);
+        fs.insert_dir(r"C:\s\a", vec![file("apricot.txt"), file("blueberry.txt")]);
+        let (sink, rx) = collect();
+        let svc = SearchService::new(fs, sink);
+
+        let g1 = svc.start_parsed(PathBuf::from(r"C:\s"), false, exact("ap"));
+        let g2 = svc.set_parsed(exact("b"));
+        let r = settle(&rx, g2);
+        assert_eq!(sorted(&r), [r"a\blueberry.txt", "banana.txt"]);
+        while let Ok(late) = rx.recv_timeout(Duration::from_millis(200)) {
+            assert_ne!(late.generation, g1, "the older search reported after the newer one");
+        }
+    }
+
+    /// S6: a folder that can't be read doesn't stop the search: the rest is searched, the walk
+    /// finishes, and the failure is counted.
+    #[test]
+    fn contract_s6_unreadable_folder_is_counted_and_skipped() {
+        let fs = FakeFs::new();
+        // "locked" is listed in its parent but can't be listed itself (like access denied).
+        fs.insert_dir(r"C:\s", vec![dir("locked"), dir("ok"), file("報告_上.txt")]);
+        fs.insert_dir(r"C:\s\ok", vec![file("報告_下.txt")]);
+        let (sink, rx) = collect();
+        let svc = SearchService::new(fs, sink);
+
+        let g = svc.start_parsed(PathBuf::from(r"C:\s"), false, exact("報告"));
+        let r = settle(&rx, g);
+        assert_eq!(sorted(&r), [r"ok\報告_下.txt", "報告_上.txt"]);
+        assert!(r.errors >= 1, "the unreadable folder is reported");
+        assert!(!r.truncated);
+    }
 }
