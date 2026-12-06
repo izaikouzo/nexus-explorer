@@ -731,8 +731,7 @@ pub(crate) fn local_index_options(
         cache,
         threads,
         thread_init: Arc::new(crate::win::lower_io_priority),
-        // An index under a day old is used as is, no rescan at startup (changes while closed wait
-        // for the scheduled rebuild).
+        // Rewalked once the index is a day old, and at every startup (see `incremental` below).
         refresh_after: std::time::Duration::from_hours(24),
         journal,
         can_build,
@@ -740,7 +739,10 @@ pub(crate) fn local_index_options(
         passive: false,
         excluded,
         max_items: None,
-        incremental: false,
+        // Nexus: catch up at startup on changes made while closed or while global search was off
+        // (local drives have no change journal without nexus-indexd). Only folders that may have
+        // changed are listed again; a full walk still happens at least weekly.
+        incremental: true,
     }
 }
 
@@ -1083,6 +1085,22 @@ pub(crate) fn toggle_network(path: PathBuf, cx: &mut App) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Nexus catches up on local drives at startup (incremental rewalk), so changes made while
+    /// closed don't wait a day for the scheduled rebuild.
+    #[test]
+    fn local_drives_catch_up_incrementally() {
+        let opts = local_index_options(
+            vec![PathBuf::from(r"C:\")],
+            None,
+            None,
+            std::sync::Arc::new(|| true),
+            true,
+            Vec::new(),
+        );
+        assert!(opts.incremental);
+        assert_eq!(opts.refresh_after, std::time::Duration::from_hours(24));
+    }
 
     /// The service is outdated when its program reports another version, or none at all.
     #[test]
