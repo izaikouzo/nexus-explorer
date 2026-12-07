@@ -84,6 +84,7 @@ unicode-segmentation = "1"
 parking_lot = "0.13"
 # Typed errors for library and platform code (domain layers); tools use anyhow
 thiserror = "2"
+regex = "1"
 anyhow = "1"
 # Tests' temp folders: removed on drop, so also when a test panics
 tempfile = "3"

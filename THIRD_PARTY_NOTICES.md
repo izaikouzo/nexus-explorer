@@ -26,6 +26,30 @@ Nexus takes the WARP device creation and the hardware/software adapter split fro
 `third_party/gpui-pre-windows/src/directx_devices.rs` (see `third_party/README.md`). The rest of the
 fork, including its renderer hot swap, is not used.
 
+## rustyfiles (MIT), bulk rename
+
+- License: MIT License
+- Copyright (c) 2026 Özer Güzel (gelenmedya)
+- Source: <https://github.com/gelenmedya/rustyfiles> (v1.0.5, rev `cc238db7`)
+
+Nexus's `crates/core/src/bulk_rename.rs` is ported from rustyfiles' `crates/rf-core/src/rename.rs`
+(name computation, validation, the swap-safe plan and `tidy_name`); the file header lists the changes.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and
+associated documentation files (the "Software"), to deal in the Software without restriction,
+including without limitation the rights to use, copy, modify, merge, publish, distribute,
+sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or
+substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT
+NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES
+OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
 ## nucleo (0.5) / nucleo-matcher
 
 - License: Mozilla Public License 2.0

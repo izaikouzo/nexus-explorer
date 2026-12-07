@@ -33,6 +33,8 @@ crc32fast.workspace = true
 aho-corasick.workspace = true
 memchr.workspace = true
 thiserror.workspace = true
+# Bulk rename find & replace (Nexus); already in the build through gpui
+regex.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 
