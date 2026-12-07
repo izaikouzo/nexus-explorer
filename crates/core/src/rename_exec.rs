@@ -57,6 +57,12 @@ pub trait RenameOps {
     fn key(&self, path: &Path) -> Option<FileKey>;
     /// Whether something exists at `path`.
     fn exists(&self, path: &Path) -> bool;
+    /// Where the file with this identity is now, on the volume of `hint` (any path on it).
+    /// `None` if it can't be found (or the file system can't look files up by ID).
+    fn locate(&self, key: FileKey, hint: &Path) -> Option<PathBuf> {
+        let _ = (key, hint);
+        None
+    }
 }
 
 /// The real disk.
@@ -92,6 +98,18 @@ impl RenameOps for RealOps {
     fn exists(&self, path: &Path) -> bool {
         path.symlink_metadata().is_ok()
     }
+
+    fn locate(&self, key: FileKey, hint: &Path) -> Option<PathBuf> {
+        #[cfg(windows)]
+        {
+            win::locate(key, hint)
+        }
+        #[cfg(not(windows))]
+        {
+            let _ = (key, hint);
+            None
+        }
+    }
 }
 
 #[cfg(windows)]
@@ -102,9 +120,10 @@ mod win {
 
     use windows::Win32::Foundation::{CloseHandle, HANDLE};
     use windows::Win32::Storage::FileSystem::{
-        CreateFileW, FILE_FLAG_BACKUP_SEMANTICS, FILE_ID_INFO, FILE_SHARE_DELETE, FILE_SHARE_READ,
-        FILE_SHARE_WRITE, FileIdInfo, GetFileInformationByHandleEx, MOVE_FILE_FLAGS,
-        MoveFileExW, OPEN_EXISTING,
+        CreateFileW, ExtendedFileIdType, FILE_FLAG_BACKUP_SEMANTICS, FILE_ID_128,
+        FILE_ID_DESCRIPTOR, FILE_ID_DESCRIPTOR_0, FILE_ID_INFO, FILE_SHARE_DELETE, FILE_SHARE_READ,
+        FILE_SHARE_WRITE, FileIdInfo, GETFINALPATHNAMEBYHANDLE_FLAGS, GetFileInformationByHandleEx,
+        GetFinalPathNameByHandleW, MOVE_FILE_FLAGS, MoveFileExW, OPEN_EXISTING, OpenFileById,
     };
     use windows::core::PCWSTR;
 
@@ -131,7 +150,7 @@ mod win {
         }
     }
 
-    pub(super) fn file_key(path: &Path) -> Option<FileKey> {
+    fn open_any(path: &Path) -> Option<Handle> {
         let name = wide(path);
         // Opened for attributes only (access 0), sharing everything, folders too.
         // SAFETY: `name` is NUL-terminated and outlives the call.
@@ -147,7 +166,10 @@ mod win {
             )
         }
         .ok()?;
-        let handle = Handle(handle);
+        Some(Handle(handle))
+    }
+
+    fn id_info(handle: &Handle) -> Option<FILE_ID_INFO> {
         let mut info = FILE_ID_INFO::default();
         // SAFETY: `info` is a FILE_ID_INFO of the size passed, valid for the call.
         unsafe {
@@ -159,6 +181,64 @@ mod win {
             )
         }
         .ok()?;
+        Some(info)
+    }
+
+    /// The file with this identity, opened through any handle on its volume, by its final path.
+    pub(super) fn locate(key: FileKey, hint: &Path) -> Option<std::path::PathBuf> {
+        let root = hint.ancestors().last()?;
+        let volume = open_any(root)?;
+        if id_info(&volume)?.VolumeSerialNumber != key.volume {
+            return None;
+        }
+        let desc = FILE_ID_DESCRIPTOR {
+            dwSize: size_of::<FILE_ID_DESCRIPTOR>() as u32,
+            Type: ExtendedFileIdType,
+            Anonymous: FILE_ID_DESCRIPTOR_0 {
+                ExtendedFileId: FILE_ID_128 {
+                    Identifier: key.id.to_le_bytes(),
+                },
+            },
+        };
+        // SAFETY: `desc` is a valid descriptor for the call; the volume handle is open.
+        let file = unsafe {
+            OpenFileById(
+                volume.0,
+                &raw const desc,
+                0,
+                FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                None,
+                FILE_FLAG_BACKUP_SEMANTICS,
+            )
+        }
+        .ok()?;
+        let file = Handle(file);
+        let mut buf = vec![0u16; 1024];
+        loop {
+            // SAFETY: `buf` is a valid writable buffer of its length.
+            let n = unsafe {
+                GetFinalPathNameByHandleW(file.0, &mut buf, GETFINALPATHNAMEBYHANDLE_FLAGS(0))
+            } as usize;
+            if n == 0 {
+                return None;
+            }
+            if n < buf.len() {
+                let text = String::from_utf16(&buf[..n]).ok()?;
+                // "\\?\C:\x" -> "C:\x"; "\\?\UNC\server\share" -> "\\server\share".
+                let plain = if let Some(rest) = text.strip_prefix(r"\\?\UNC\") {
+                    format!(r"\\{rest}")
+                } else {
+                    text.strip_prefix(r"\\?\").unwrap_or(&text).to_string()
+                };
+                return Some(std::path::PathBuf::from(plain));
+            }
+            buf.resize(n + 1, 0);
+        }
+    }
+
+    pub(super) fn file_key(path: &Path) -> Option<FileKey> {
+        let handle = open_any(path)?;
+        let info = id_info(&handle)?;
         let id = u128::from_le_bytes(info.FileId.Identifier);
         // FAT and exFAT have no stable IDs; a zero ID is no identity at all.
         (id != 0).then_some(FileKey {
