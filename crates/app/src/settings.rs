@@ -205,6 +205,41 @@ impl From<Tint> for String {
     }
 }
 
+/// Colors of the custom color scheme (Nexus), 0xRRGGBB each; `None` takes Arke's color on the
+/// paper's side (light or dark).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub(crate) struct CustomColors {
+    /// Sidebar and top bar.
+    pub(crate) frame: Option<u32>,
+    /// The file list.
+    pub(crate) paper: Option<u32>,
+    /// Menus and dialogs.
+    pub(crate) menu: Option<u32>,
+    pub(crate) text: Option<u32>,
+    pub(crate) accent: Option<u32>,
+    /// Warnings and errors.
+    pub(crate) danger: Option<u32>,
+}
+
+impl CustomColors {
+    /// In `theme::set_custom`'s order.
+    pub(crate) const fn as_array(self) -> [Option<u32>; 6] {
+        [self.frame, self.paper, self.menu, self.text, self.accent, self.danger]
+    }
+
+    pub(crate) const fn from_array([frame, paper, menu, text, accent, danger]: [Option<u32>; 6]) -> Self {
+        Self {
+            frame,
+            paper,
+            menu,
+            text,
+            accent,
+            danger,
+        }
+    }
+}
+
 /// Background of the dark theme: near-black (since 0.5) or the gray of Arke 0.4 and earlier.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -595,6 +630,11 @@ pub(crate) struct Settings {
     /// Color scheme (Nexus): `arke` (Arke's own colors) or one of `theme::SCHEMES`. Unknown
     /// values read as Arke's.
     pub(crate) scheme: String,
+    /// Colors of the `custom` scheme.
+    pub(crate) custom_colors: CustomColors,
+    /// How much stronger secondary text (dates, types, labels) is drawn, in percent (0..=100; 0 is
+    /// as designed). Nexus.
+    pub(crate) text_strength: u8,
     /// Background of the dark theme.
     pub(crate) dark_shade: DarkShade,
     /// The sidebar is collapsed to a column of icons (Ctrl+B).
@@ -840,6 +880,8 @@ impl Default for Settings {
             favorite_names: crate::place_names::Names::new(),
             theme: ThemeMode::default(),
             scheme: "arke".to_owned(),
+            custom_colors: CustomColors::default(),
+            text_strength: 0,
             accent: Accent::default(),
             tint: Tint::default(),
             material: Material::default(),
@@ -1980,6 +2022,15 @@ mod tests {
         assert_eq!(old.scheme, "arke");
         let nord = parse_settings(br#"{"scheme": "nord"}"#, Path::new("settings.json")).unwrap();
         assert_eq!(nord.scheme, "nord");
+        assert_eq!(old.text_strength, 0);
+        let custom = parse_settings(
+            br#"{"scheme": "custom", "custom_colors": {"paper": 1052688}, "text_strength": 40}"#,
+            Path::new("settings.json"),
+        )
+        .unwrap();
+        assert_eq!(custom.custom_colors.paper, Some(0x101010));
+        assert_eq!(custom.custom_colors.text, None);
+        assert_eq!(custom.text_strength, 40);
     }
 
     #[test]

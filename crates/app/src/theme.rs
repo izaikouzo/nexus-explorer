@@ -12,7 +12,7 @@
 //! lightness is adjusted so it stays legible in both light and dark themes ([`accent_for`]).
 
 use std::sync::OnceLock;
-use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicPtr, AtomicU32, Ordering};
 
 use arke_core::filetype::FileKind;
 use gpui::{BoxShadow, FontWeight, Hsla, Pixels, Rgba, point, px};
@@ -417,6 +417,7 @@ pub(crate) const LH_TIGHT: f32 = 1.35;
 
 // --- Raw layer ---
 
+#[derive(Clone, Copy)]
 pub(crate) struct Palette {
     ground: Rgba,
     surface: Rgba,
@@ -721,7 +722,12 @@ const TOKYO_NIGHT_DARK: Palette = Palette {
 
 /// Setting values of the schemes, in the order the settings page shows them; `scheme.<id>` is
 /// each one's label. "arke" is Arke's own palettes (its dark side follows the dark shade).
-pub(crate) const SCHEMES: [&str; 6] = ["arke", "nord", "dracula", "solarized", "gruvbox", "tokyo_night"];
+/// "custom" is the user's own colors ([`set_custom`]), one set whatever the light/dark setting.
+pub(crate) const SCHEMES: [&str; 7] =
+    ["arke", "nord", "dracula", "solarized", "gruvbox", "tokyo_night", "custom"];
+
+/// Index of "custom" in [`SCHEMES`].
+const CUSTOM_IX: usize = 6;
 
 /// Light and dark palettes of every scheme but Arke's, in [`SCHEMES`] order.
 const SCHEME_PALETTES: [(&Palette, &Palette); 5] = [
@@ -746,9 +752,142 @@ pub(crate) fn set_scheme(id: &str) -> bool {
     changed
 }
 
-/// The light and dark palettes of scheme `ix` (`None`: Arke's).
+/// The light and dark palettes of scheme `ix` (`None`: Arke's, or custom colors not set yet).
+/// The custom scheme has one palette for both.
 fn scheme_at(ix: usize) -> Option<(&'static Palette, &'static Palette)> {
+    if ix == CUSTOM_IX {
+        return custom_palette().map(|p| (p, p));
+    }
     ix.checked_sub(1).and_then(|i| SCHEME_PALETTES.get(i)).copied()
+}
+
+// --- Custom colors (Nexus) ---
+
+/// The custom palette built by [`set_custom`] (null: none yet). Each change leaks the previous
+/// one (a few hundred bytes, only when the user changes a color), so a `&'static` can be handed
+/// out like the built-in palettes.
+static CUSTOM: AtomicPtr<Palette> = AtomicPtr::new(std::ptr::null_mut());
+/// The six colors [`CUSTOM`] was built from (0xRRGGBB, `NO_ACCENT`: from the base palette).
+static CUSTOM_COLORS: [AtomicU32; 6] = [const { AtomicU32::new(NO_ACCENT) }; 6];
+
+fn custom_palette() -> Option<&'static Palette> {
+    let ptr = CUSTOM.load(Ordering::Acquire);
+    // SAFETY: only ever set to a leaked `Box<Palette>`, never freed.
+    (!ptr.is_null()).then(|| unsafe { &*ptr })
+}
+
+/// Builds the custom palette from up to six colors: frame (sidebar, top bar), paper (the list),
+/// menus and dialogs, text, accent, warnings. A missing one comes from Arke's light or dark
+/// palette, whichever the paper is closer to. The colors are used as given; only the text
+/// strengths, the wash under selected rows and the warning fill are worked out from them, so the
+/// secondary text reaches the usual targets where the text color allows. Returns whether it
+/// changed.
+pub(crate) fn set_custom(colors: [Option<u32>; 6]) -> bool {
+    let values = colors.map(|c| c.map_or(NO_ACCENT, |v| v & 0x00ff_ffff));
+    let same = !CUSTOM.load(Ordering::Acquire).is_null()
+        && CUSTOM_COLORS
+            .iter()
+            .zip(values)
+            .all(|(slot, v)| slot.load(Ordering::Relaxed) == v);
+    if same {
+        return false;
+    }
+    let palette = Box::leak(Box::new(custom_from(colors)));
+    for (slot, v) in CUSTOM_COLORS.iter().zip(values) {
+        slot.store(v, Ordering::Relaxed);
+    }
+    CUSTOM.store(palette, Ordering::Release);
+    LOOK.fetch_add(1, Ordering::Relaxed);
+    true
+}
+
+/// The palette for [`set_custom`]'s colors.
+fn custom_from(colors: [Option<u32>; 6]) -> Palette {
+    let [frame, paper, menu, text, accent, danger] = colors.map(|c| c.map(hex));
+    let dark = paper.is_some_and(|c| luminance(c) < 0.2);
+    let base = if dark { DARK } else { LIGHT };
+    let mut p = Palette {
+        ground: frame.unwrap_or(base.ground),
+        surface: paper.unwrap_or(base.surface),
+        overlay: menu.unwrap_or(base.overlay),
+        ink: text.unwrap_or(base.ink),
+        signal: accent.unwrap_or(base.signal),
+        danger: danger.unwrap_or(base.danger),
+        ..base
+    };
+    p.danger_surface = mix(p.surface, p.danger, 0.12);
+    let white = hex(0xffffff);
+    let (_, _, h) = to_oklch(p.signal);
+    let deep = in_gamut(0.17, 0.02, h);
+    p.on_signal = if contrast(white, p.signal) >= contrast(deep, p.signal) {
+        white
+    } else {
+        deep
+    };
+    // The least ink that reaches `target` on both backgrounds, never below the base strength.
+    let least = |start: f32, target: f32, p: &Palette| {
+        let mut a = start;
+        while a < 1. && [p.surface, p.ground].iter().any(|&bg| contrast(alpha(p.ink, a), bg) < target) {
+            a = (a + 0.01).min(1.);
+        }
+        a
+    };
+    p.a_muted = least(base.a_muted, 7.0, &p);
+    p.a_subtle = least(base.a_subtle, 4.5, &p).min(p.a_muted);
+    let mut wash = base.a_signal_wash;
+    while wash > 0.04 && contrast(p.ink, mix(p.surface, p.signal, wash)) < 9.5 {
+        wash -= 0.005;
+    }
+    p.a_signal_wash = wash;
+    p
+}
+
+/// Under the custom scheme, whether its colors read as dark (they decide light or dark then).
+pub(crate) fn custom_is_dark() -> Option<bool> {
+    (SCHEME.load(Ordering::Relaxed) as usize == CUSTOM_IX)
+        .then(custom_palette)
+        .flatten()
+        .map(|p| luminance(p.surface) < 0.2)
+}
+
+/// The six colors on screen now (frame, paper, menus, text, accent, warnings), to start the
+/// custom scheme from.
+pub(crate) fn current_colors() -> [u32; 6] {
+    let p = p();
+    [p.ground, p.surface, p.overlay, p.ink, signal(), p.danger].map(pack)
+}
+
+/// A color as given (0xRRGGBB), for the custom colors' swatches in Settings.
+pub(crate) fn swatch(rgb: u32) -> Rgba {
+    hex(rgb & 0x00ff_ffff)
+}
+
+/// Contrast of `rgb` against the paper on screen now, for the custom colors' readability hint.
+pub(crate) fn contrast_on_paper(rgb: u32) -> f32 {
+    contrast(hex(rgb & 0x00ff_ffff), p().surface)
+}
+
+// --- Text strength (Nexus) ---
+
+/// How much secondary text moves toward full ink, 0 to 1, as `f32` bits ([`set_text_strength`]).
+static TEXT_LIFT: AtomicU32 = AtomicU32::new(0);
+
+/// Darker (or, on dark themes, brighter) secondary text: `percent` 0 is as designed, 100 is as
+/// strong as the main text. Disabled text moves half as far so it still reads as disabled.
+/// Returns whether it changed.
+pub(crate) fn set_text_strength(percent: u8) -> bool {
+    let lift = (f32::from(percent.min(100)) / 100.).to_bits();
+    let changed = TEXT_LIFT.swap(lift, Ordering::Relaxed) != lift;
+    if changed {
+        LOOK.fetch_add(1, Ordering::Relaxed);
+    }
+    changed
+}
+
+/// `a` lifted toward 1 by the text strength (times `share`).
+fn lifted(a: f32, share: f32) -> f32 {
+    let lift = f32::from_bits(TEXT_LIFT.load(Ordering::Relaxed)) * share;
+    a + (1. - a) * lift
 }
 
 /// The scheme in use, unless it is Arke's.
@@ -1359,16 +1498,16 @@ pub(crate) fn dark_text() -> Rgba {
 }
 /// Secondary (>= 7:1): dates, types, sizes.
 pub(crate) fn text_muted() -> Rgba {
-    alpha(p().ink, p().a_muted)
+    alpha(p().ink, lifted(p().a_muted, 1.))
 }
 /// Tertiary (>= 4.5:1): column headers, section labels, shortcut hints.
 pub(crate) fn text_subtle() -> Rgba {
-    alpha(p().ink, p().a_subtle)
+    alpha(p().ink, lifted(p().a_subtle, 1.))
 }
 /// Tertiary text on floating surfaces (Quick Look's details line and key hints): the dark
 /// overlay is lighter than the paper, so the subtle ink is lifted a little to keep 4.5:1.
 pub(crate) fn text_subtle_raised() -> Rgba {
-    alpha(p().ink, subtle_raised(p()))
+    alpha(p().ink, lifted(subtle_raised(p()), 1.).min(1.))
 }
 const fn subtle_raised(p: &Palette) -> f32 {
     p.a_subtle + RAISED_LIFT
@@ -1376,7 +1515,7 @@ const fn subtle_raised(p: &Palette) -> f32 {
 /// Extra ink for subtle text on overlays.
 const RAISED_LIFT: f32 = 0.05;
 pub(crate) fn text_disabled() -> Rgba {
-    alpha(p().ink, p().a_disabled)
+    alpha(p().ink, lifted(p().a_disabled, 0.5))
 }
 pub(crate) fn placeholder() -> Hsla {
     Hsla::from(text_subtle())
@@ -1916,7 +2055,7 @@ mod tests {
     /// palettes, on both backgrounds.
     #[test]
     fn color_schemes_meet_contrast_targets() {
-        assert_eq!(SCHEMES.len(), SCHEME_PALETTES.len() + 1);
+        assert_eq!(SCHEMES.len(), SCHEME_PALETTES.len() + 2, "Arke, the presets, custom");
         for (ix, &(light, dark)) in SCHEME_PALETTES.iter().enumerate() {
             let name = SCHEMES[ix + 1];
             for (is_dark, p, selection) in [(false, light, 0.10), (true, dark, BLACK_SHADE.selection)] {
@@ -1941,6 +2080,36 @@ mod tests {
                 assert_eq!(luminance(p.surface) < 0.2, is_dark, "{name} reads as its theme");
             }
         }
+    }
+
+    /// Custom colors: missing ones come from Arke's palette on the paper's side, the secondary text
+    /// is worked out to its targets, and the same colors give the same palette (no rebuild).
+    #[test]
+    fn custom_colors_build_a_legible_palette() {
+        let p = custom_from([None, Some(0x0f1a14), None, Some(0xd8f0e0), Some(0x3fbf7f), None]);
+        assert!(luminance(p.surface) < 0.2, "dark paper reads as dark");
+        assert_eq!(pack(p.ground), pack(DARK.ground), "missing frame from the dark palette");
+        assert_eq!(pack(p.signal), 0x3fbf7f, "the accent is used as given");
+        for bg in [p.surface, p.ground] {
+            assert!(contrast(alpha(p.ink, p.a_muted), bg) >= 7.0);
+            assert!(contrast(alpha(p.ink, p.a_subtle), bg) >= 4.5);
+        }
+        assert!(contrast(p.on_signal, p.signal) >= 4.5);
+        let light = custom_from([None; 6]);
+        assert_eq!(pack(light.surface), pack(LIGHT.surface), "nothing given: Arke's light");
+        assert!(set_custom([Some(0x111111), None, None, None, None, None]));
+        assert!(!set_custom([Some(0x111111), None, None, None, None, None]));
+    }
+
+    /// The text strength lifts secondary text toward full ink and leaves 0 as designed.
+    #[test]
+    fn text_strength_lifts_secondary_text() {
+        set_text_strength(0);
+        assert!((lifted(0.6, 1.) - 0.6).abs() < 1e-6, "0 is as designed");
+        assert!(set_text_strength(50));
+        assert!((lifted(0.6, 1.) - 0.8).abs() < 1e-6);
+        assert!((lifted(0.4, 0.5) - 0.55).abs() < 1e-6, "disabled text moves half as far");
+        set_text_strength(0);
     }
 
     /// Any accent stays legible in both themes, and text on its wash still reaches 10:1.

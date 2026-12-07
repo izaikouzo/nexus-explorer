@@ -30,7 +30,7 @@ use crate::explorer::ViewMode;
 use crate::keynav::KeyStop;
 use crate::scrollbar::ScrollbarDrag;
 use crate::settings::{
-    Accent, DarkShade, Density, FolderOrder, Language, LastTabAction, Material, NavScope,
+    Accent, CustomColors, DarkShade, Density, FolderOrder, Language, LastTabAction, Material, NavScope,
     NewTabAction, Settings, SettingsStore, SortBy, StartLocation, TabLayout, ThemeMode, Tint,
 };
 use crate::text_input::{InputEvent, TextInput};
@@ -104,6 +104,9 @@ pub(super) struct SettingsPage {
     /// Background image path input.
     image_input: Entity<TextInput>,
     _image_input: Subscription,
+    /// Hex inputs of the custom color scheme's six colors (Nexus), in `CustomColors` order.
+    custom_inputs: [Entity<TextInput>; 6],
+    _custom_inputs: Vec<Subscription>,
     /// Installed fonts, listed in the background when the page opens.
     fonts: std::rc::Rc<Vec<SharedString>>,
     /// Selected category index.
@@ -364,6 +367,23 @@ impl Workspace {
             input
         });
         let image_sub = cx.subscribe_in(&image_input, window, Self::on_image_input);
+        let custom = custom_values(&SettingsStore::global(cx).read(cx).settings);
+        let custom_inputs: [Entity<TextInput>; 6] = std::array::from_fn(|ix| {
+            cx.new(|cx| {
+                let mut input = TextInput::new("#RRGGBB", cx).key_stop();
+                input.set_text(Accent::hex(custom[ix]), cx);
+                input
+            })
+        });
+        let custom_subs = custom_inputs
+            .iter()
+            .enumerate()
+            .map(|(ix, input)| {
+                cx.subscribe_in(input, window, move |this, input, event, window, cx| {
+                    this.on_custom_input(ix, input, event, window, cx);
+                })
+            })
+            .collect();
         let import_input =
             cx.new(|cx| TextInput::new(t!("backup.import_placeholder").to_string(), cx).key_stop());
         let import_sub = cx.subscribe_in(&import_input, window, Self::on_import_input);
@@ -442,6 +462,8 @@ impl Workspace {
             _accent_input: accent_sub,
             image_input,
             _image_input: image_sub,
+            custom_inputs,
+            _custom_inputs: custom_subs,
             fonts: std::rc::Rc::default(),
             // Theme and accent show their previews right away; the rest stay collapsed to keep
             // the page short.
@@ -612,6 +634,41 @@ impl Workspace {
             window.focus(&page.focus, cx);
             self.sync_accent_input(window, cx);
         }
+    }
+
+    /// A custom color's hex input (Nexus): applies like the accent's, as soon as six digits are in.
+    fn on_custom_input(
+        &mut self,
+        ix: usize,
+        input: &Entity<TextInput>,
+        event: &InputEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let text = input.read(cx).committed_text();
+        let complete = text.trim().trim_start_matches('#').len() == 6;
+        if (complete || *event == InputEvent::Confirm)
+            && let Some(color) = Accent::parse_hex(&text)
+        {
+            set(cx, move |s| {
+                let mut colors = custom_values(s).map(Some);
+                if colors[ix] != Some(color) || s.custom_colors.as_array()[ix].is_none() {
+                    colors[ix] = Some(color);
+                    s.custom_colors = CustomColors::from_array(colors);
+                }
+            });
+        }
+        if matches!(event, InputEvent::Confirm | InputEvent::Cancel)
+            && let Some(page) = &self.settings_panel
+        {
+            window.focus(&page.focus, cx);
+            self.sync_accent_input(window, cx);
+        }
+    }
+
+    #[cfg(test)]
+    pub(crate) fn custom_input_for_test(&self, ix: usize) -> Option<Entity<TextInput>> {
+        self.settings_panel.as_ref().map(|p| p.custom_inputs[ix].clone())
     }
 
     #[cfg(test)]
@@ -794,6 +851,19 @@ impl Workspace {
                 .as_ref()
                 .map_or_default(|p| p.display().to_string());
             image.update(cx, |input, cx| {
+                if input.text() != text {
+                    input.set_text(text, cx);
+                }
+            });
+        }
+        // The custom colors' inputs, unless being typed in.
+        let custom = custom_values(&SettingsStore::global(cx).read(cx).settings);
+        for (input, color) in page.custom_inputs.clone().iter().zip(custom) {
+            if input.focus_handle(cx).is_focused(window) {
+                continue;
+            }
+            let text = Accent::hex(color);
+            input.update(cx, |input, cx| {
                 if input.text() != text {
                     input.set_text(text, cx);
                 }
@@ -1374,7 +1444,17 @@ impl Workspace {
         };
         // Each page notes its rows under its own index, for the search (#400).
         search::page(APPEARANCE);
+        let scheme_on = s.scheme != "arke";
         let material = theme::mica_available().then(|| {
+            if scheme_on {
+                // A color scheme is painted solid (`theme::mica`): the choice would do nothing.
+                return card(
+                    Icon::Window,
+                    t!("settings.material"),
+                    Some(t!("settings.material_scheme")),
+                    text_summary(t!("material.solid").into_owned()),
+                );
+            }
             card(
                 Icon::Window,
                 t!("settings.material"),
@@ -1409,7 +1489,7 @@ impl Workspace {
             t!("settings.scheme_desc"),
             look_summary(theme::signal(), scheme_label(&s.scheme)),
             page.expanded.contains("scheme"),
-            scheme_body(s, &page.radios[3], keys(&page.radios[3])),
+            scheme_body(s, &page.radios[3], keys(&page.radios[3]), &page.custom_inputs, window, cx),
             cx,
         ));
         appearance.extend(material);
@@ -1419,7 +1499,7 @@ impl Workspace {
                 Icon::Accent,
                 t!("settings.accent"),
                 t!("settings.accent_desc"),
-                look_summary(theme::signal(), accent_label(s.accent)),
+                look_summary(theme::signal(), accent_label(s.accent, scheme_on)),
                 page.expanded.contains("accent"),
                 accent_body(s, &page.accent_input, &page.radios[1], window, cx),
                 cx,
@@ -1443,6 +1523,25 @@ impl Workspace {
                 page.expanded.contains("background"),
                 background_body(s, page, window, cx),
                 cx,
+            ),
+            // Below the colors, so the cards above keep their place on the page.
+            card(
+                Icon::Theme,
+                t!("settings.text_strength"),
+                Some(t!("settings.text_strength_desc")),
+                choice(
+                    "text_strength",
+                    &[
+                        (0_u8, t!("text_strength.normal")),
+                        (25, t!("text_strength.little")),
+                        (50, t!("text_strength.more")),
+                        (75, t!("text_strength.much")),
+                        (100, t!("text_strength.max")),
+                    ],
+                    s.text_strength,
+                    |st, v| st.text_strength = v,
+                    ui,
+                ),
             ),
             font_card(s, &page.fonts, ui),
             // One card, each choice on a row of its own with its name (#230).
@@ -3410,7 +3509,14 @@ pub(super) fn theme_tiles(
 /// Color scheme tiles (Nexus), each drawn in the current light or dark theme. Picking one goes
 /// back to the scheme's own accent and an untinted frame, so it shows as designed; both can be
 /// set again on top.
-fn scheme_body(s: &Settings, focus: &FocusHandle, held: Held) -> AnyElement {
+fn scheme_body(
+    s: &Settings,
+    focus: &FocusHandle,
+    held: Held,
+    inputs: &[Entity<TextInput>; 6],
+    window: &Window,
+    cx: &App,
+) -> AnyElement {
     let (width, height) = THEME_TILE;
     let current = theme::SCHEMES
         .iter()
@@ -3425,6 +3531,11 @@ fn scheme_body(s: &Settings, focus: &FocusHandle, held: Held) -> AnyElement {
             let pick = pick(
                 move |st| {
                     if st.scheme != id {
+                        // Custom starts from the colors on screen, the first time.
+                        if id == "custom" && st.custom_colors == CustomColors::default() {
+                            st.custom_colors =
+                                CustomColors::from_array(theme::current_colors().map(Some));
+                        }
                         st.scheme = id.to_owned();
                         st.accent = Accent::Arke;
                         st.tint = Tint::None;
@@ -3444,15 +3555,135 @@ fn scheme_body(s: &Settings, focus: &FocusHandle, held: Held) -> AnyElement {
             )
         })
         .collect();
-    radio_group(
+    let tiles = radio_group(
         "scheme-tiles",
         t!("settings.scheme"),
         focus,
         picks,
         Some(current),
         tiles,
-    )
-    .into_any_element()
+    );
+    if theme::SCHEMES[current] != "custom" {
+        return tiles.into_any_element();
+    }
+    div()
+        .flex()
+        .flex_col()
+        .gap(theme::s_16())
+        .child(tiles)
+        .child(custom_editor(s, inputs, window, cx))
+        .into_any_element()
+}
+
+/// The custom scheme's six colors as shown (a color not set: the one on screen now).
+fn custom_values(s: &Settings) -> [u32; 6] {
+    let now = theme::current_colors();
+    let mut out = now;
+    for (ix, color) in s.custom_colors.as_array().into_iter().enumerate() {
+        if let Some(color) = color {
+            out[ix] = color & 0x00ff_ffff;
+        }
+    }
+    out
+}
+
+/// The custom colors: a row per color with its swatch and hex input, and for the text, accent
+/// and warning colors their contrast on the list's background.
+fn custom_editor(
+    s: &Settings,
+    inputs: &[Entity<TextInput>; 6],
+    window: &Window,
+    cx: &App,
+) -> AnyElement {
+    let values = custom_values(s);
+    let names = [
+        t!("custom.frame"),
+        t!("custom.paper"),
+        t!("custom.menu"),
+        t!("custom.text"),
+        t!("custom.accent"),
+        t!("custom.danger"),
+    ];
+    let rows = names.into_iter().enumerate().map(|(ix, name)| {
+        let input = &inputs[ix];
+        let focused = input.focus_handle(cx).is_focused(window);
+        // Text needs 7:1 like Arke's own; the accent and warnings 4.5:1.
+        let hint = (ix >= 3).then(|| {
+            let ratio = theme::contrast_on_paper(values[ix]);
+            let target = if ix == 3 { 7.0 } else { 4.5 };
+            let ratio_text = format!("{ratio:.1}");
+            if ratio >= target {
+                (t!("custom.contrast_ok", ratio = ratio_text).into_owned(), false)
+            } else {
+                (t!("custom.contrast_low", ratio = ratio_text).into_owned(), true)
+            }
+        });
+        div()
+            .flex()
+            .items_center()
+            .gap(theme::s_12())
+            .child(
+                div()
+                    .w(theme::scaled_px(150.))
+                    .text_size(theme::fs_13())
+                    .child(name.into_owned()),
+            )
+            .child(
+                div()
+                    .size(theme::scaled_px(20.))
+                    .rounded(theme::r_4())
+                    .border_1()
+                    .border_color(theme::line_strong())
+                    .bg(theme::swatch(values[ix])),
+            )
+            .child(
+                div()
+                    .w(theme::scaled_px(96.))
+                    .h(theme::h_ctl_sm())
+                    .px(theme::s_8())
+                    .flex()
+                    .items_center()
+                    .rounded(theme::r_8())
+                    .border_1()
+                    .text_size(theme::fs_12())
+                    .when(focused, |d| {
+                        d.bg(theme::surface()).border_color(theme::signal_line())
+                    })
+                    .when(!focused, |d| {
+                        d.bg(theme::wash()).border_color(theme::line())
+                    })
+                    .child(input.clone()),
+            )
+            .children(hint.map(|(text, low)| {
+                div()
+                    .text_size(theme::fs_12())
+                    .when(low, |d| d.text_color(theme::danger()))
+                    .when(!low, |d| d.text_color(theme::text_muted()))
+                    .child(text)
+            }))
+    });
+    div()
+        .flex()
+        .flex_col()
+        .gap(theme::s_8())
+        .children(rows)
+        .child(
+            div()
+                .pt(theme::s_4())
+                .text_size(theme::fs_12())
+                .text_color(theme::text_muted())
+                .child(t!("custom.note").into_owned()),
+        )
+        .into_any_element()
+}
+
+/// Name of the default accent: Arke's (Nexus) orange, or the color scheme's own accent.
+fn default_accent_name(scheme_on: bool) -> String {
+    if scheme_on {
+        t!("accent.scheme").into_owned()
+    } else {
+        t!("accent.arke").into_owned()
+    }
 }
 
 /// Name of a color scheme (unknown: Arke's).
@@ -3463,6 +3694,7 @@ fn scheme_label(id: &str) -> String {
         "solarized" => t!("scheme.solarized"),
         "gruvbox" => t!("scheme.gruvbox"),
         "tokyo_night" => t!("scheme.tokyo_night"),
+        "custom" => t!("scheme.custom"),
         _ => t!("scheme.arke"),
     }
     .into_owned()
@@ -3480,9 +3712,10 @@ fn theme_label(mode: ThemeMode, shade: DarkShade) -> String {
 }
 
 /// Name of the current accent: the swatch name, or the hex value for a custom color.
-fn accent_label(accent: Accent) -> String {
+/// Under a color scheme other than Arke's, the default accent is that scheme's.
+fn accent_label(accent: Accent, scheme_on: bool) -> String {
     match accent {
-        Accent::Arke => t!("accent.arke").into_owned(),
+        Accent::Arke => default_accent_name(scheme_on),
         Accent::Windows => t!("settings.accent_windows").into_owned(),
         Accent::Color(color) => color_label(color),
     }
@@ -3532,7 +3765,7 @@ fn accent_body(
     let held = (focused, focused && window.last_input_was_keyboard());
     let mut options = vec![(
         ("accent", 0),
-        t!("accent.arke").into_owned(),
+        default_accent_name(s.scheme != "arke"),
         Accent::Arke,
         theme::accent_default(),
     )];

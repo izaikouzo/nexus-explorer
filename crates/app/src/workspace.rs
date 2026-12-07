@@ -863,6 +863,8 @@ pub(crate) fn apply_theme(window: &mut Window, cx: &mut App) {
     let accent = chosen_accent(look.accent);
     // Before the accent and tint: they are worked out against the scheme's and dark palettes.
     theme::set_scheme(&look.scheme);
+    theme::set_custom(look.custom_colors.as_array());
+    theme::set_text_strength(look.text_strength);
     theme::set_dark_gray(look.dark_shade == crate::settings::DarkShade::Gray);
     theme::set_sidebar_collapsed(look.sidebar_collapsed);
     theme::set_accent(accent);
@@ -882,7 +884,8 @@ pub(crate) fn apply_theme(window: &mut Window, cx: &mut App) {
             f32::from(look.background_opacity.clamp(5, 100)) / 100.,
         )
     }));
-    // Material follows the setting; machines without Mica always get solid.
+    // Material follows the setting; machines without Mica always get solid (and so does any color
+    // scheme but Arke's: `theme::mica`).
     theme::set_mica(look.material != crate::settings::Material::Solid);
     window.set_background_appearance(if !theme::mica() {
         gpui::WindowBackgroundAppearance::Opaque
@@ -896,7 +899,9 @@ pub(crate) fn apply_theme(window: &mut Window, cx: &mut App) {
         crate::settings::ThemeMode::Dark => Some(true),
         crate::settings::ThemeMode::System => None,
     };
-    let dark = forced
+    // The custom colors decide light or dark themselves.
+    let dark = theme::custom_is_dark()
+        .or(forced)
         .or(chosen)
         .unwrap_or_else(|| is_dark(window.appearance()));
     if dark != theme::is_dark() {
