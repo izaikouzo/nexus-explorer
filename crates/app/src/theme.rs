@@ -907,7 +907,9 @@ fn light_palette() -> &'static Palette {
 /// A mini window in scheme `ix` (in [`SCHEMES`]) and the light or dark theme, for the scheme
 /// tiles in Settings. Arke's dark side follows the chosen dark shade.
 pub(crate) fn scheme_preview(ix: usize, dark: bool) -> ModePreview {
+    // Custom colors not set yet: picking it starts from the colors on screen, so show those.
     let palette = match (scheme_at(ix), dark) {
+        (None, _) if ix == CUSTOM_IX => p(),
         (Some((light, _)), false) => light,
         (Some((_, dark)), true) => dark,
         (None, false) => &LIGHT,
