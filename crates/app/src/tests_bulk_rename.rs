@@ -167,3 +167,48 @@ fn rename_history_gives_the_names_back(cx: &mut TestAppContext) {
     cx.run_until_parked();
     assert!(ws.update(cx, |ws, _| ws.rename_history_for_test()).is_none(), "Esc closes it");
 }
+
+/// R10: Ctrl+Z undoes a whole bulk rename at once (both names come back, and get selected), and
+/// the notice of the rename offers it too.
+#[gpui::test]
+fn ctrl_z_undoes_the_whole_bulk_rename(cx: &mut TestAppContext) {
+    if let Some(journal) = crate::rename_history_dialog::journal_dir() {
+        let _ = std::fs::remove_dir_all(journal);
+    }
+    let names = ["a.txt", "b.txt", "c.txt"];
+    let (dir, _guard) = sandbox(&names);
+    let (ws, view, cx) = open(cx, &dir, &names);
+    let wait = |cx: &mut VisualTestContext, what: &str, done: &dyn Fn() -> bool| {
+        let deadline = Instant::now() + Duration::from_secs(20);
+        while !done() {
+            cx.run_until_parked();
+            assert!(Instant::now() < deadline, "{what}");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    };
+
+    cx.simulate_keystrokes("down shift-down ctrl-shift-f2");
+    cx.run_until_parked();
+    let d = dialog(&ws, cx).expect("dialog open");
+    d.update(cx, |d, cx| d.type_for_test("prefix", "x_", cx));
+    d.update(cx, |d, cx| d.apply_for_test(cx));
+    wait(cx, "the rename ends", &|| {
+        dir.join("x_a.txt").exists() && dir.join("x_b.txt").exists()
+    });
+    while view.update(cx, |v, _| v.notice.is_none()) {
+        cx.run_until_parked();
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    assert!(
+        view.update(cx, |v, _| v.notice_undo.is_some()),
+        "the notice offers Undo"
+    );
+
+    cx.simulate_keystrokes("ctrl-z");
+    wait(cx, "the undo ends", &|| {
+        dir.join("a.txt").exists() && dir.join("b.txt").exists()
+    });
+    assert!(!dir.join("x_a.txt").exists() && !dir.join("x_b.txt").exists());
+    assert_eq!(std::fs::read_to_string(dir.join("b.txt")).unwrap(), "b.txt");
+    assert_eq!(std::fs::read_to_string(dir.join("c.txt")).unwrap(), "c.txt", "not touched");
+}

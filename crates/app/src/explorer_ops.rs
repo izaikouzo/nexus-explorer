@@ -90,6 +90,9 @@ pub(crate) struct UndoEntry {
     pub(crate) undo: Undo,
     /// What redoes it once undone (see [`crate::shell::redo_of`]); `None` if it can't be redone.
     redo: Option<FileOp>,
+    /// A bulk rename (Nexus): the id of its journal. Ctrl+Z gives all its items their old names
+    /// back from the journal ([`arke_core::rename_history::undo`]); `undo` is then empty.
+    bulk_rename: Option<String>,
 }
 
 const UNDO_MAX: usize = 30;
@@ -117,9 +120,20 @@ impl UndoHistory {
             verb,
             undo,
             redo,
+            bulk_rename: None,
         });
         if history.entries.len() > UNDO_MAX {
             history.entries.remove(0);
+        }
+        id
+    }
+
+    /// Records a bulk rename (its journal's operation id) for Ctrl+Z and returns its id. Undone,
+    /// it can't be redone with Ctrl+Y; the rename history can (undoing the undo renames again).
+    pub(crate) fn push_bulk_rename(cx: &mut App, op: String) -> u64 {
+        let id = Self::push(cx, "op.bulk_rename", Undo::Remove(Vec::new()), None, true);
+        if let Some(entry) = cx.global_mut::<Self>().entries.last_mut() {
+            entry.bulk_rename = Some(op);
         }
         id
     }
@@ -1302,7 +1316,10 @@ impl Explorer {
                 if !select.is_empty() {
                     self.selection.select_names(select);
                 }
-                self.notice = Some(if out.failed.is_empty() {
+                // Ctrl+Z (and Undo on the notice) gives the names back.
+                let undo_id = (!out.renamed.is_empty())
+                    .then(|| UndoHistory::push_bulk_rename(cx, out.op.clone()));
+                let text = if out.failed.is_empty() {
                     t!("bulk_rename.done", count = out.renamed.len()).into_owned()
                 } else {
                     t!(
@@ -1311,6 +1328,79 @@ impl Explorer {
                         failed = out.failed.len()
                     )
                     .into_owned()
+                };
+                self.notice_undo = undo_id.map(|id| (text.clone(), id));
+                self.notice = Some(text);
+            }
+        }
+        cx.notify();
+    }
+
+    /// Ctrl+Z on a bulk rename: gives every item of journal operation `op` that still has its new
+    /// name its old one back, on a background thread, as the rename history does (found by
+    /// identity, nothing overwritten). The names given back in this folder get selected.
+    fn undo_bulk_rename(&mut self, op: String, cx: &mut Context<Self>) {
+        let Some(journal) = crate::rename_history_dialog::journal_dir() else {
+            self.notice = Some(t!("undo.nothing").into_owned());
+            cx.notify();
+            return;
+        };
+        self.notice = None;
+        self.notice_undo = None;
+        let (tx, rx) = flume::bounded(1);
+        spawn_thread("bulk-rename-undo", move || {
+            use arke_core::rename_history::{EntryState, history, undo};
+            let result = history(&journal).and_then(|all| {
+                let picked: Vec<_> = all
+                    .into_iter()
+                    .filter(|e| {
+                        e.op == op && matches!(e.state, EntryState::Renamed | EntryState::Stranded)
+                    })
+                    .collect();
+                undo(&picked, &arke_core::rename_exec::RealOps, &journal)
+            });
+            let _ = tx.send(result);
+        });
+        cx.spawn(async move |this, cx| {
+            if let Ok(result) = rx.recv_async().await {
+                let _ = this.update(cx, |this, cx| this.bulk_rename_undone(result, cx));
+            }
+        })
+        .detach();
+        cx.notify();
+    }
+
+    fn bulk_rename_undone(
+        &mut self,
+        result: std::io::Result<Vec<arke_core::rename_history::UndoResult>>,
+        cx: &mut Context<Self>,
+    ) {
+        match result {
+            Err(e) => {
+                self.error =
+                    Some(t!("rename_history.failed", error = e.to_string()).into_owned());
+            }
+            Ok(results) if results.is_empty() => {
+                self.notice = Some(t!("undo.nothing").into_owned());
+            }
+            Ok(results) => {
+                let here = self.current_path().map(Path::to_path_buf);
+                let back: Vec<Arc<str>> = results
+                    .iter()
+                    .filter_map(|r| r.result.as_ref().ok())
+                    .filter(|p| p.parent() == here.as_deref())
+                    .filter_map(|p| p.file_name())
+                    .map(|n| Arc::from(n.to_string_lossy().as_ref()))
+                    .collect();
+                if !back.is_empty() {
+                    self.select_arrived(back, cx);
+                }
+                let done = results.iter().filter(|r| r.result.is_ok()).count();
+                let failed = results.len() - done;
+                self.notice = Some(if failed == 0 {
+                    t!("rename_history.done", count = done).into_owned()
+                } else {
+                    t!("bulk_rename.undo_partly", done = done, failed = failed).into_owned()
                 });
             }
         }
@@ -1933,6 +2023,10 @@ impl Explorer {
             cx.notify();
             return;
         };
+        if let Some(op) = entry.bulk_rename {
+            self.undo_bulk_rename(op, cx);
+            return;
+        }
         let select: Vec<Arc<str>> = match &entry.undo {
             Undo::PutBack(items) => items.iter().map(|i| Arc::from(i.name.as_str())).collect(),
             Undo::Remove(_) => Vec::new(),
