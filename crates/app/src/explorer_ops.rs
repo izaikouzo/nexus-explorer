@@ -32,6 +32,8 @@ actions!(
         RenameFile,
         /// Ctrl+Shift+F2: the bulk rename dialog for the selection (Nexus).
         BulkRename,
+        /// The rename history: bulk renames to give their old names back (Nexus).
+        RenameHistory,
         /// Tab in the rename box: commits and renames the next item.
         RenameNext,
         /// Shift+Tab in the rename box: commits and renames the previous item.
@@ -1239,6 +1241,11 @@ impl Explorer {
         ));
     }
 
+    /// Opens the rename history (Workspace shows it).
+    pub(super) fn rename_history(&mut self, _: &RenameHistory, _: &mut Window, cx: &mut Context<Self>) {
+        cx.emit(super::ExplorerEvent::RenameHistory);
+    }
+
     /// Runs a bulk rename from the dialog on a background thread (no-replace renames, temporary
     /// names for swaps, a journal), then says how it went and selects the new names.
     pub(crate) fn run_bulk_rename(
@@ -1247,13 +1254,7 @@ impl Explorer {
         pairs: Vec<(String, String)>,
         cx: &mut Context<Self>,
     ) {
-        // Tests keep their journals out of the real profile.
-        let journal = if cfg!(test) {
-            Some(std::env::temp_dir().join(format!("nexus-test-rename-journal-{}", std::process::id())))
-        } else {
-            crate::paths::rename_journal_dir()
-        };
-        let Some(journal) = journal else {
+        let Some(journal) = crate::rename_history_dialog::journal_dir() else {
             self.error = Some(t!("bulk_rename.failed", error = "-").into_owned());
             cx.notify();
             return;

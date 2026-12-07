@@ -10,7 +10,9 @@
 
 use std::path::PathBuf;
 
-use arke_core::bulk_rename::{CaseKind, Mode, Planned, RenameError, RenameItem, RenameSpec, compute};
+use arke_core::bulk_rename::{
+    CaseKind, Mode, Planned, RenameError, RenameItem, RenameSpec, attempted, compute,
+};
 use gpui::{
     App, ClickEvent, Context, Entity, EventEmitter, FocusHandle, Focusable, KeyBinding,
     SharedString, Subscription, Window, actions, div, prelude::*,
@@ -80,6 +82,8 @@ pub(crate) struct BulkRenameDialog {
     include_ext: bool,
     case: CaseKind,
     preview: Vec<Result<Planned, RenameError>>,
+    /// The name each item would get before it is checked (shown for a refused one).
+    attempted: Vec<Option<String>>,
     focus: FocusHandle,
     _inputs: Vec<Subscription>,
 }
@@ -104,13 +108,14 @@ impl BulkRenameDialog {
                 input
             })
         };
-        let find = input(t!("bulk_rename.find").into_owned(), "", cx);
-        let replace = input(t!("bulk_rename.replace").into_owned(), "", cx);
+        // The placeholders are examples: the labels above the fields already name them.
+        let find = input(t!("bulk_rename.find_hint").into_owned(), "", cx);
+        let replace = input(t!("bulk_rename.replace_hint").into_owned(), "", cx);
         let pattern = input(t!("bulk_rename.pattern").into_owned(), "{name}_{n:03}", cx);
         let start = input(String::new(), "1", cx);
         let step = input(String::new(), "1", cx);
-        let prefix = input(t!("bulk_rename.prefix").into_owned(), "", cx);
-        let suffix = input(t!("bulk_rename.suffix").into_owned(), "", cx);
+        let prefix = input(t!("bulk_rename.prefix_hint").into_owned(), "", cx);
+        let suffix = input(t!("bulk_rename.suffix_hint").into_owned(), "", cx);
         let inputs = [&find, &replace, &pattern, &start, &step, &prefix, &suffix]
             .into_iter()
             .map(|i| cx.subscribe_in(i, window, Self::on_input))
@@ -131,6 +136,7 @@ impl BulkRenameDialog {
             include_ext: false,
             case: CaseKind::Lower,
             preview: Vec::new(),
+            attempted: Vec::new(),
             focus: cx.focus_handle(),
             _inputs: inputs,
         };
@@ -182,7 +188,9 @@ impl BulkRenameDialog {
     }
 
     fn recompute(&mut self, cx: &mut Context<Self>) {
-        self.preview = compute(&self.ask.items, &self.spec(cx));
+        let spec = self.spec(cx);
+        self.preview = compute(&self.ask.items, &spec);
+        self.attempted = attempted(&self.ask.items, &spec);
         cx.notify();
     }
 
@@ -231,14 +239,16 @@ impl BulkRenameDialog {
 
     #[cfg(test)]
     pub(crate) fn type_for_test(&mut self, which: &str, text: &str, cx: &mut Context<Self>) {
-        let input = match which {
-            "find" => &self.find,
-            "replace" => &self.replace,
-            "pattern" => &self.pattern,
-            "prefix" => &self.prefix,
-            "suffix" => &self.suffix,
+        let (input, tab) = match which {
+            "find" => (&self.find, Tab::Find),
+            "replace" => (&self.replace, Tab::Find),
+            "pattern" => (&self.pattern, Tab::Pattern),
+            "prefix" => (&self.prefix, Tab::Affix),
+            "suffix" => (&self.suffix, Tab::Affix),
             _ => panic!("no input {which}"),
         };
+        // Typing into a field means its tab is the one in use.
+        self.tab = tab;
         input.update(cx, |i, cx| i.set_text(text.to_owned(), cx));
         self.recompute(cx);
     }
@@ -246,6 +256,25 @@ impl BulkRenameDialog {
     #[cfg(test)]
     pub(crate) fn pairs_for_test(&self) -> Vec<(String, String)> {
         self.pairs()
+    }
+
+    #[cfg(test)]
+    pub(crate) fn shown_for_test(&self) -> Vec<String> {
+        self.ask
+            .items
+            .iter()
+            .zip(&self.preview)
+            .enumerate()
+            .map(|(ix, (item, r))| match r {
+                Ok(p) => p.name.clone(),
+                Err(_) => self
+                    .attempted
+                    .get(ix)
+                    .cloned()
+                    .flatten()
+                    .unwrap_or_else(|| item.name.clone()),
+            })
+            .collect()
     }
 
     #[cfg(test)]
@@ -410,6 +439,13 @@ impl BulkRenameDialog {
             .take(PREVIEW_ROWS)
             .enumerate()
             .map(|(ix, (item, r))| {
+                // A refused name shows what it would have been, so what is wrong can be seen.
+                let tried = self
+                    .attempted
+                    .get(ix)
+                    .cloned()
+                    .flatten()
+                    .filter(|n| !n.is_empty() && n != &item.name);
                 let (new, note, bad, same) = match r {
                     Ok(p) => (
                         p.name.clone(),
@@ -424,7 +460,7 @@ impl BulkRenameDialog {
                         {
                             why = format!("{why} ({detail})");
                         }
-                        (item.name.clone(), Some(why), true, false)
+                        (tried.unwrap_or_else(|| item.name.clone()), Some(why), true, false)
                     }
                 };
                 div()

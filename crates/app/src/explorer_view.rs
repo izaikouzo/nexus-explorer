@@ -3849,6 +3849,7 @@ impl Explorer {
             .on_action(cx.listener(Self::redo_file_op))
             .on_action(cx.listener(Self::rename_file))
             .on_action(cx.listener(Self::bulk_rename))
+            .on_action(cx.listener(Self::rename_history))
             .on_action(cx.listener(Self::rename_next))
             .on_action(cx.listener(Self::rename_prev))
             .on_action(cx.listener(Self::new_folder))

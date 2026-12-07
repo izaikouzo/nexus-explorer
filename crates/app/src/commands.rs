@@ -309,6 +309,12 @@ pub(crate) static COMMANDS: &[Command] = &[
         crate::explorer::ops::BulkRename
     ),
     command!(
+        files "rename_history",
+        EXPLORER,
+        [],
+        crate::explorer::ops::RenameHistory
+    ),
+    command!(
         files "new_folder",
         EXPLORER,
         ["ctrl-shift-n"],

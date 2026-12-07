@@ -147,6 +147,7 @@ pub(crate) fn bind_keys(cx: &mut App) {
     crate::net_dialog::bind_keys(cx);
     crate::archive_password::bind_keys(cx);
     crate::bulk_rename_dialog::bind_keys(cx);
+    crate::rename_history_dialog::bind_keys(cx);
     crate::recycle_bin::bind_keys(cx);
     crate::home::bind_keys(cx);
     let ctx = Some("Workspace");
@@ -463,6 +464,11 @@ pub(crate) struct Workspace {
     archive_password_waiting: Vec<(Entity<Explorer>, crate::archive_password::PasswordAsk)>,
     /// Bulk rename dialog (Nexus M04), and the pane that runs it.
     bulk_rename: Option<BulkRenameSlot>,
+    /// Rename history dialog (Nexus M04).
+    rename_history: Option<(
+        Entity<crate::rename_history_dialog::RenameHistoryDialog>,
+        Subscription,
+    )>,
     /// Saved workspaces panel.
     workspaces: Option<(Entity<saved::WorkspacesPanel>, Subscription)>,
     /// The saved workspace this window was opened from or saved as last (#269).
@@ -675,6 +681,41 @@ impl Workspace {
                 .update(cx, |v, cx| v.run_bulk_rename(dir, pairs, cx));
         }
         cx.notify();
+    }
+
+    /// Opens the rename history (one at a time).
+    fn open_rename_history(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.rename_history.is_some() {
+            return;
+        }
+        let dialog =
+            cx.new(|cx| crate::rename_history_dialog::RenameHistoryDialog::new(window, cx));
+        let events = cx.subscribe_in(&dialog, window, Self::on_rename_history);
+        self.rename_history = Some((dialog, events));
+        cx.notify();
+    }
+
+    fn on_rename_history(
+        &mut self,
+        _: &Entity<crate::rename_history_dialog::RenameHistoryDialog>,
+        event: &crate::rename_history_dialog::RenameHistoryEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        match event {
+            crate::rename_history_dialog::RenameHistoryEvent::Closed => {
+                self.rename_history = None;
+                self.focus_active(window, cx);
+            }
+        }
+        cx.notify();
+    }
+
+    #[cfg(test)]
+    pub(crate) fn rename_history_for_test(
+        &self,
+    ) -> Option<Entity<crate::rename_history_dialog::RenameHistoryDialog>> {
+        self.rename_history.as_ref().map(|(dialog, _)| dialog.clone())
     }
 
     #[cfg(test)]
@@ -990,6 +1031,7 @@ impl Workspace {
             archive_password: None,
             archive_password_waiting: Vec::new(),
             bulk_rename: None,
+            rename_history: None,
             workspaces: None,
             saved_shown: None,
             _saved_workspaces: saved_workspaces,
@@ -1642,6 +1684,7 @@ impl Workspace {
             }
             ExplorerEvent::ArchivePassword(ask) => self.ask_password(source, ask, window, cx),
             ExplorerEvent::BulkRename(ask) => self.open_bulk_rename(source, ask, window, cx),
+            ExplorerEvent::RenameHistory => self.open_rename_history(window, cx),
             ExplorerEvent::NetLogin(path) => {
                 // The pane that asked (`locate` found it at tab_ix, pane_ix) reopens the path.
                 let view = Some(source.clone());
@@ -3530,6 +3573,11 @@ impl Render for Workspace {
                     .map(|slot| slot.dialog.clone()),
             )
             .children(self.bulk_rename.as_ref().map(|slot| slot.dialog.clone()))
+            .children(
+                self.rename_history
+                    .as_ref()
+                    .map(|(dialog, _)| dialog.clone()),
+            )
             .children(self.workspaces.as_ref().map(|(panel, _)| panel.clone()))
             .children(self.palette.as_ref().map(|(palette, _)| {
                 // Ctrl+T: clicking the backdrop closes it.

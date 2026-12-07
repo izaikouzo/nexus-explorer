@@ -495,6 +495,8 @@ pub(crate) enum ExplorerEvent {
     ArchivePassword(crate::archive_password::PasswordAsk),
     /// Bulk rename (Ctrl+Shift+F2): Workspace opens the dialog, then calls `run_bulk_rename`.
     BulkRename(crate::bulk_rename_dialog::BulkRenameAsk),
+    /// The rename history (Workspace opens the dialog).
+    RenameHistory,
     /// Moved to another folder (recorded in Recent).
     /// Arrived at a folder; `stepped` when the history recorded a step back to where it was.
     /// `kind` is how it got there (a history menu jump moves the timeline only once it lands).

@@ -78,3 +78,92 @@ fn bulk_rename_previews_then_renames_without_overwriting(cx: &mut TestAppContext
     assert_eq!(std::fs::read_to_string(dir.join("keep.txt")).unwrap(), "keep.txt", "not overwritten");
     assert_eq!(std::fs::read_to_string(dir.join("b.txt")).unwrap(), "b.txt");
 }
+
+/// A refused name shows what it would have been (`x:y.txt`), not the old name.
+#[gpui::test]
+fn a_refused_name_shows_what_it_would_be(cx: &mut TestAppContext) {
+    let names = ["a.txt", "b.txt"];
+    let (dir, _guard) = sandbox(&names);
+    let (ws, _view, cx) = open(cx, &dir, &names);
+    cx.simulate_keystrokes("down shift-down ctrl-shift-f2");
+    cx.run_until_parked();
+    let d = dialog(&ws, cx).expect("dialog open");
+    d.update(cx, |d, cx| {
+        d.type_for_test("find", "a", cx);
+        d.type_for_test("replace", "x:y", cx);
+    });
+    assert_eq!(
+        d.update(cx, |d, _| d.shown_for_test()),
+        vec!["x:y.txt".to_string(), "b.txt".to_string()]
+    );
+    assert!(d.update(cx, |d, _| d.pairs_for_test()).is_empty(), "nothing to rename");
+}
+
+/// R5/R6: the rename history lists the bulk rename, and giving its names back renames the files
+/// again (by identity, without overwriting); the undo is listed too, marked as one.
+#[gpui::test]
+fn rename_history_gives_the_names_back(cx: &mut TestAppContext) {
+    if let Some(journal) = crate::rename_history_dialog::journal_dir() {
+        let _ = std::fs::remove_dir_all(journal);
+    }
+    let names = ["a.txt", "b.txt"];
+    let (dir, _guard) = sandbox(&names);
+    let (ws, view, cx) = open(cx, &dir, &names);
+    let wait = |cx: &mut VisualTestContext, what: &str, done: &dyn Fn() -> bool| {
+        let deadline = Instant::now() + Duration::from_secs(20);
+        while !done() {
+            cx.run_until_parked();
+            assert!(Instant::now() < deadline, "{what}");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    };
+
+    cx.simulate_keystrokes("down shift-down ctrl-shift-f2");
+    cx.run_until_parked();
+    let d = dialog(&ws, cx).expect("dialog open");
+    d.update(cx, |d, cx| d.type_for_test("prefix", "new_", cx));
+    d.update(cx, |d, cx| d.apply_for_test(cx));
+    wait(cx, "the rename ends", &|| {
+        dir.join("new_a.txt").exists() && dir.join("new_b.txt").exists()
+    });
+    let _ = view.update(cx, |v, _| v.notice.take());
+
+    cx.dispatch_action(crate::explorer::ops::RenameHistory);
+    cx.run_until_parked();
+    let h = ws
+        .update(cx, |ws, _| ws.rename_history_for_test())
+        .expect("history open");
+    let entries = h.update(cx, |h, _| h.entries_for_test());
+    assert_eq!(entries.len(), 2, "{entries:?}");
+    assert!(entries.iter().all(|e| !e.is_undo));
+    let op = entries[0].op.clone();
+
+    h.update(cx, |h, cx| {
+        h.pick_op_for_test(&op, cx);
+        h.undo_for_test(cx);
+    });
+    wait(cx, "the undo ends", &|| {
+        dir.join("a.txt").exists() && dir.join("b.txt").exists()
+    });
+    let deadline = Instant::now() + Duration::from_secs(20);
+    while h.update(cx, |h, _| h.busy_for_test()) {
+        cx.run_until_parked();
+        assert!(Instant::now() < deadline, "the list is read again");
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    assert!(!dir.join("new_a.txt").exists());
+    assert_eq!(std::fs::read_to_string(dir.join("a.txt")).unwrap(), "a.txt");
+    let entries = h.update(cx, |h, _| h.entries_for_test());
+    assert!(
+        entries
+            .iter()
+            .filter(|e| e.op == op)
+            .all(|e| e.state == arke_core::rename_history::EntryState::Undone),
+        "{entries:?}"
+    );
+    assert!(entries.iter().any(|e| e.is_undo), "the undo is listed: {entries:?}");
+
+    cx.simulate_keystrokes("escape");
+    cx.run_until_parked();
+    assert!(ws.update(cx, |ws, _| ws.rename_history_for_test()).is_none(), "Esc closes it");
+}

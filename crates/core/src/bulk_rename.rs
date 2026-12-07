@@ -424,6 +424,18 @@ pub fn compute(items: &[RenameItem], spec: &RenameSpec) -> Vec<Result<Planned, R
         .collect()
 }
 
+/// The name each item would get before it is checked, in the order of `items` (`None` where it
+/// can't be made at all, e.g. a bad regular expression). The dialog shows it beside a refused name,
+/// so what is wrong with it can be seen.
+pub fn attempted(items: &[RenameItem], spec: &RenameSpec) -> Vec<Option<String>> {
+    let re = find_regex(spec);
+    items
+        .iter()
+        .enumerate()
+        .map(|(i, it)| transform(it, i, spec, re.as_ref()).ok())
+        .collect()
+}
+
 /// One rename inside a single folder (names only).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Step {
@@ -689,5 +701,33 @@ mod tests {
             plan(&[("a.txt".into(), "A.txt".into())], |i| format!("~t{i}")),
             vec![st("a.txt", "A.txt")]
         );
+    }
+}
+
+#[cfg(test)]
+mod attempted_tests {
+    use super::*;
+
+    #[test]
+    fn a_refused_name_can_still_be_shown() {
+        let items = [RenameItem::new("a.txt", false), RenameItem::new("b.txt", false)];
+        let spec = RenameSpec::new(Mode::FindReplace {
+            find: "a".into(),
+            replace: "x:y".into(),
+            case_insensitive: true,
+            regex: false,
+        });
+        assert_eq!(compute(&items, &spec)[0], Err(RenameError::InvalidChars));
+        assert_eq!(
+            attempted(&items, &spec),
+            vec![Some("x:y.txt".to_string()), Some("b.txt".to_string())]
+        );
+        let bad = RenameSpec::new(Mode::FindReplace {
+            find: "(".into(),
+            replace: String::new(),
+            case_insensitive: false,
+            regex: true,
+        });
+        assert_eq!(attempted(&items, &bad), vec![None, None]);
     }
 }

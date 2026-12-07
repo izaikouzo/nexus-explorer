@@ -37,7 +37,8 @@ use gpui::{
 };
 
 use super::ops::{
-    CopyFiles, CutFiles, DeleteFiles, DeletePermanently, NewFolder, PasteFiles, RenameFile,
+    BulkRename, CopyFiles, CutFiles, DeleteFiles, DeletePermanently, NewFolder, PasteFiles,
+    RenameFile,
 };
 use super::{AppEvent, Explorer, ExplorerEvent, Refresh, ViewDetails, ViewMode, spawn_thread};
 use crate::a11y::A11yExt as _;
@@ -108,6 +109,8 @@ pub(crate) enum MenuCommand {
     Copy,
     Paste,
     Rename,
+    /// The bulk rename dialog for the selection (Nexus, Ctrl+Shift+F2).
+    BulkRename,
     Delete,
     /// Delete's key with Shift: no Recycle Bin, after asking (Shift+Delete).
     DeleteForever,
@@ -238,7 +241,7 @@ const fn glyph_for(command: MenuCommand) -> Option<Icon> {
         C::Cut | C::DropMove | C::MoveToPeer => Icon::Cut,
         C::Copy | C::CopyAddress | C::DropCopy | C::CopyToPeer => Icon::Copy,
         C::Paste => Icon::Paste,
-        C::Rename | C::EditAddress => Icon::Rename,
+        C::Rename | C::BulkRename | C::EditAddress => Icon::Rename,
         C::Delete | C::DeleteForever | C::ClearHistory => Icon::Trash,
         C::CopyPath | C::CopyRelativePath => Icon::CopyPath,
         C::NewFolder | C::NewFolderIn | C::MoveToNewFolder => Icon::FolderPlus,
@@ -2204,6 +2207,15 @@ impl Explorer {
                 C::CopyRelativePath,
             ));
         }
+        // Nexus: the bulk rename dialog for the selection (not in search results: their items are
+        // in many folders).
+        if !self.search_mode {
+            entries.push(item(
+                lab("bulk_rename", t!("menu.bulk_rename")),
+                Some("Ctrl+Shift+F2"),
+                C::BulkRename,
+            ));
+        }
         // A folder's "New folder…" is a button here too, a click away (#190); the keyboard has it
         // in "New".
         let new_folder = new_in.then(|| {
@@ -2601,6 +2613,7 @@ impl Explorer {
             C::Copy => self.copy_files(&CopyFiles, window, cx),
             C::Paste => self.paste_files(&PasteFiles, window, cx),
             C::Rename => self.rename_file(&RenameFile, window, cx),
+            C::BulkRename => self.bulk_rename(&BulkRename, window, cx),
             C::Delete => self.delete_files(&DeleteFiles, window, cx),
             C::DeleteForever => self.delete_permanently(&DeletePermanently, window, cx),
             C::NewFolder => self.new_folder(&NewFolder, window, cx),
@@ -4954,7 +4967,9 @@ mod access_tests {
 
     /// No key for these: every letter of their words was taken by something they share a menu
     /// with.
-    const NO_KEY: [(&str, &str); 6] = [
+    const NO_KEY: [(&str, &str); 7] = [
+        // English: every letter of "Bulk rename" is taken by a row of the same menus.
+        ("en", "bulk_rename"),
         ("es", "copy_rel"),
         ("es", "link"),
         ("es", "keep"),
@@ -4972,38 +4987,38 @@ mod access_tests {
         (
             "folder",
             "open open_tab new search_folder fav_add terminal compress move_new new_window shelf \
-         copy_path reveal props more new_folder cut copy rename delete copy_rel link keep \
+         copy_path bulk_rename reveal props more new_folder cut copy rename delete copy_rel link keep \
          free",
         ),
         (
             "folder_rm",
             "open open_tab new search_folder fav_remove terminal compress move_new new_window \
-         shelf copy_path reveal props more new_folder cut copy rename delete copy_rel link \
+         shelf copy_path bulk_rename reveal props more new_folder cut copy rename delete copy_rel link \
          keep free",
         ),
         (
             "file_archive",
-            "open compress move_new choose_app shelf copy_path reveal props more cut copy rename \
+            "open compress move_new choose_app shelf copy_path bulk_rename reveal props more cut copy rename \
          delete extract_to extract_here copy_rel link keep free",
         ),
         (
             "files_archives",
-            "open compress move_new shelf copy_path reveal props more cut copy rename delete \
+            "open compress move_new shelf copy_path bulk_rename reveal props more cut copy rename delete \
          extract_each extract_here copy_rel keep free",
         ),
         (
             "file_image",
-            "open compress move_new choose_app shelf copy_path reveal props more cut copy rename \
+            "open compress move_new choose_app shelf copy_path bulk_rename reveal props more cut copy rename \
          delete set_bg copy_rel link keep free",
         ),
         (
             "file_json",
-            "open compress move_new choose_app shelf copy_path reveal props more cut copy rename \
+            "open compress move_new choose_app shelf copy_path bulk_rename reveal props more cut copy rename \
          delete import copy_rel link keep free",
         ),
         (
             "file_lnk",
-            "open compress move_new choose_app shelf copy_path reveal props more cut copy rename \
+            "open compress move_new choose_app shelf copy_path bulk_rename reveal props more cut copy rename \
          delete file_location copy_rel link keep free",
         ),
         (
@@ -5051,7 +5066,7 @@ mod access_tests {
          shelf=menu.add_to_shelf copy_path=menu.copy_path copy_rel=menu.copy_relative_path \
          reveal=menu.reveal_in_explorer props=menu.properties more=menu.more_options \
          keep=menu.keep_on_device free=menu.free_up_space cut=menu.cut copy=menu.copy \
-         rename=menu.rename delete=menu.delete paste=menu.paste undo=menu.undo \
+         rename=menu.rename bulk_rename=menu.bulk_rename delete=menu.delete paste=menu.paste undo=menu.undo \
          undo_op=menu.undo_op redo_op=menu.redo_op refresh=menu.refresh \
          open_explorer=menu.open_in_explorer view=menu.view view_details=menu.view_details \
          view_icons=view.icons view_columns=settings.view_columns sort_by=settings.sort_by \

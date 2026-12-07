@@ -56,6 +56,8 @@ pub struct Entry {
     pub state: EntryState,
     /// The run reached its end (`false`: cut short, e.g. a crash).
     pub finished: bool,
+    /// The operation is itself an undo of an earlier one (undoing it renames again).
+    pub is_undo: bool,
 }
 
 /// Written to an operation's journal when some of its items get their original name back.
@@ -69,7 +71,7 @@ struct UndoneLine {
     by: String,
 }
 
-fn entries_of(lines: &[JournalLine], undone: &[String]) -> Vec<Entry> {
+fn entries_of(lines: &[JournalLine], undone: &[String], undos: &[String]) -> Vec<Entry> {
     let Some(JournalLine::Plan {
         op,
         time_ms,
@@ -127,22 +129,25 @@ fn entries_of(lines: &[JournalLine], undone: &[String]) -> Vec<Entry> {
                 key: it.key,
                 state,
                 finished,
+                is_undo: undos.contains(op),
             }
         })
         .collect()
 }
 
-/// Reads one journal: its lines, and the items undone since (from the extra "undone" lines).
-fn read_one(path: &Path) -> io::Result<(Vec<JournalLine>, Vec<String>)> {
+/// Reads one journal: its lines, the items undone since, and the ids of the undo operations that
+/// did it (from the extra "undone" lines).
+fn read_one(path: &Path) -> io::Result<(Vec<JournalLine>, Vec<String>, Vec<String>)> {
     let lines = read_journal(path)?;
     let text = std::fs::read_to_string(path)?;
-    let undone = text
+    let marks: Vec<UndoneLine> = text
         .lines()
         .filter_map(|l| serde_json::from_str::<UndoneLine>(l).ok())
         .filter(|u| u.t == "undone")
-        .flat_map(|u| u.items)
         .collect();
-    Ok((lines, undone))
+    let by = marks.iter().map(|u| u.by.clone()).collect();
+    let undone = marks.into_iter().flat_map(|u| u.items).collect();
+    Ok((lines, undone, by))
 }
 
 /// Every item of every operation in `journal_dir`, newest operation first (and, within one, in
@@ -151,14 +156,19 @@ pub fn history(journal_dir: &Path) -> io::Result<Vec<Entry>> {
     let Ok(read) = std::fs::read_dir(journal_dir) else {
         return Ok(Vec::new());
     };
-    let mut all = Vec::new();
+    let mut read_all = Vec::new();
     for entry in read.flatten() {
         let path = entry.path();
         if path.extension().is_some_and(|e| e == "jsonl")
-            && let Ok((lines, undone)) = read_one(&path)
+            && let Ok(one) = read_one(&path)
         {
-            all.extend(entries_of(&lines, &undone));
+            read_all.push(one);
         }
+    }
+    let undos: Vec<String> = read_all.iter().flat_map(|(_, _, by)| by.clone()).collect();
+    let mut all = Vec::new();
+    for (lines, undone, _) in &read_all {
+        all.extend(entries_of(lines, undone, &undos));
     }
     all.sort_by(|a, b| b.time_ms.cmp(&a.time_ms).then_with(|| b.op.cmp(&a.op)));
     Ok(all)
@@ -406,6 +416,11 @@ mod tests {
         let state = |n: &str| of_op.iter().find(|e| e.from == n).unwrap().state;
         assert_eq!(state("2.txt"), EntryState::Undone);
         assert_eq!(state("1.txt"), EntryState::Renamed);
+        assert!(of_op.iter().all(|e| !e.is_undo));
+        assert!(
+            h.iter().any(|e| e.is_undo && e.from == "二.txt" && e.to == "2.txt"),
+            "the undo is marked as one"
+        );
 
         let rest: Vec<Entry> = of_op.iter().map(|e| (*e).clone()).collect();
         let r = undo(&rest, &RealOps, &jdir).unwrap();
