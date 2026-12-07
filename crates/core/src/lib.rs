@@ -125,6 +125,7 @@ pub mod path;
 pub mod pdf_text;
 pub mod rank;
 pub mod remote;
+pub mod rename_exec;
 pub mod scrub;
 pub mod search;
 pub mod selection;
