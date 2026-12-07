@@ -861,7 +861,8 @@ pub(crate) fn apply_theme(window: &mut Window, cx: &mut App) {
         });
     let look = SettingsStore::global(cx).read(cx).settings.clone();
     let accent = chosen_accent(look.accent);
-    // Before the accent and tint: they are worked out against the dark palette.
+    // Before the accent and tint: they are worked out against the scheme's and dark palettes.
+    theme::set_scheme(&look.scheme);
     theme::set_dark_gray(look.dark_shade == crate::settings::DarkShade::Gray);
     theme::set_sidebar_collapsed(look.sidebar_collapsed);
     theme::set_accent(accent);

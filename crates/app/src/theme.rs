@@ -541,6 +541,249 @@ pub(crate) const GRAY: Palette = Palette {
     ..DARK
 };
 
+// --- Color schemes (Nexus) ---
+//
+// Named color schemes, each with a light and a dark palette; the light/dark theme setting picks
+// which. Worked out from each scheme's own colors with the same contrast targets as Arke's
+// palettes (`text_roles_meet_contrast_targets`): where a scheme's text or accent was too faint,
+// only its lightness moved (same hue).
+
+const NORD_LIGHT: Palette = Palette {
+    ground: hex(0xe5e9f0),
+    surface: hex(0xeceff4),
+    overlay: hex(0xf8f9fb),
+    ink: hex(0x272c38),
+    signal: hex(0x476993),
+    danger: hex(0xa64b55),
+    danger_surface: hex(0xe4dbe1),
+    synced: hex(0x738c5c),
+    diff_unique: hex(0x40628b),
+    diff_changed: hex(0x914d38),
+    on_signal: hex(0xffffff),
+    a_muted: 0.83,
+    a_subtle: 0.68,
+    a_signal_wash: 0.12,
+    ..LIGHT
+};
+const NORD_DARK: Palette = Palette {
+    ground: hex(0x272c36),
+    surface: hex(0x2e3440),
+    overlay: hex(0x3b4252),
+    ink: hex(0xfbfdff),
+    signal: hex(0x88c0d0),
+    danger: hex(0xe38189),
+    danger_surface: hex(0x443d49),
+    synced: hex(0xa3be8c),
+    diff_unique: hex(0x95b5d6),
+    diff_changed: hex(0xebcb8b),
+    on_signal: hex(0x051215),
+    a_muted: 0.77,
+    a_subtle: 0.58,
+    a_signal_wash: 0.1,
+    ..DARK
+};
+const DRACULA_LIGHT: Palette = Palette {
+    ground: hex(0xf5efd8),
+    surface: hex(0xfffbeb),
+    overlay: hex(0xffffff),
+    ink: hex(0x1f1f1f),
+    signal: hex(0x644ac9),
+    danger: hex(0xc73627),
+    danger_surface: hex(0xf8e3d3),
+    synced: hex(0x14710a),
+    diff_unique: hex(0x036a96),
+    diff_changed: hex(0x7b6503),
+    on_signal: hex(0xffffff),
+    a_muted: 0.78,
+    a_subtle: 0.63,
+    a_signal_wash: 0.12,
+    ..LIGHT
+};
+const DRACULA_DARK: Palette = Palette {
+    ground: hex(0x21222c),
+    surface: hex(0x282a36),
+    overlay: hex(0x343746),
+    ink: hex(0xf8f8f2),
+    signal: hex(0xbd93f9),
+    danger: hex(0xfa5f5d),
+    danger_surface: hex(0x41303b),
+    synced: hex(0x50fa7b),
+    diff_unique: hex(0x8be9fd),
+    diff_changed: hex(0xf1fa8c),
+    on_signal: hex(0x110d17),
+    a_muted: 0.77,
+    a_subtle: 0.58,
+    a_signal_wash: 0.1,
+    ..DARK
+};
+const SOLARIZED_LIGHT: Palette = Palette {
+    ground: hex(0xeee8d5),
+    surface: hex(0xfdf6e3),
+    overlay: hex(0xfffdf6),
+    ink: hex(0x04333f),
+    signal: hex(0x006baa),
+    danger: hex(0xcc1d20),
+    danger_surface: hex(0xf7dccc),
+    synced: hex(0x7a8c0a),
+    diff_unique: hex(0x1368a1),
+    diff_changed: hex(0x7d6013),
+    on_signal: hex(0xffffff),
+    a_muted: 0.84,
+    a_subtle: 0.68,
+    a_signal_wash: 0.12,
+    ..LIGHT
+};
+const SOLARIZED_DARK: Palette = Palette {
+    ground: hex(0x00212b),
+    surface: hex(0x002b36),
+    overlay: hex(0x073642),
+    ink: hex(0xeee8d5),
+    signal: hex(0x3496de),
+    danger: hex(0xfb524a),
+    danger_surface: hex(0x1e3038),
+    synced: hex(0x859900),
+    diff_unique: hex(0x3fb1a7),
+    diff_changed: hex(0xc2951f),
+    on_signal: hex(0x081018),
+    a_muted: 0.77,
+    a_subtle: 0.58,
+    a_signal_wash: 0.1,
+    ..DARK
+};
+const GRUVBOX_LIGHT: Palette = Palette {
+    ground: hex(0xebdbb2),
+    surface: hex(0xfbf1c7),
+    overlay: hex(0xfffaeb),
+    ink: hex(0x2d2927),
+    signal: hex(0xa73d12),
+    danger: hex(0x9d0006),
+    danger_surface: hex(0xf0d4b0),
+    synced: hex(0x79740e),
+    diff_unique: hex(0x076678),
+    diff_changed: hex(0x865713),
+    on_signal: hex(0xffffff),
+    a_muted: 0.86,
+    a_subtle: 0.7,
+    a_signal_wash: 0.12,
+    ..LIGHT
+};
+const GRUVBOX_DARK: Palette = Palette {
+    ground: hex(0x1d2021),
+    surface: hex(0x282828),
+    overlay: hex(0x3c3836),
+    ink: hex(0xf7e7bd),
+    signal: hex(0xfabd2f),
+    danger: hex(0xf95844),
+    danger_surface: hex(0x412e2b),
+    synced: hex(0xb8bb26),
+    diff_unique: hex(0x86a89b),
+    diff_changed: hex(0xfe8019),
+    on_signal: hex(0x140f06),
+    a_muted: 0.77,
+    a_subtle: 0.58,
+    a_signal_wash: 0.1,
+    ..DARK
+};
+const TOKYO_NIGHT_LIGHT: Palette = Palette {
+    ground: hex(0xd0d5e3),
+    surface: hex(0xe1e2e7),
+    overlay: hex(0xf2f3f7),
+    ink: hex(0x1a1f3a),
+    signal: hex(0x0958b7),
+    danger: hex(0xb70645),
+    danger_surface: hex(0xdcc8d4),
+    synced: hex(0x587539),
+    diff_unique: hex(0x0b5f7e),
+    diff_changed: hex(0x715224),
+    on_signal: hex(0xffffff),
+    a_muted: 0.83,
+    a_subtle: 0.67,
+    a_signal_wash: 0.12,
+    ..LIGHT
+};
+const TOKYO_NIGHT_DARK: Palette = Palette {
+    ground: hex(0x16161e),
+    surface: hex(0x1a1b26),
+    overlay: hex(0x24283b),
+    ink: hex(0xd0d9fe),
+    signal: hex(0x7aa2f7),
+    danger: hex(0xf7768e),
+    danger_surface: hex(0x352632),
+    synced: hex(0x9ece6a),
+    diff_unique: hex(0x7dcfff),
+    diff_changed: hex(0xe0af68),
+    on_signal: hex(0x0b0f18),
+    a_muted: 0.77,
+    a_subtle: 0.58,
+    a_signal_wash: 0.1,
+    ..DARK
+};
+
+/// Setting values of the schemes, in the order the settings page shows them; `scheme.<id>` is
+/// each one's label. "arke" is Arke's own palettes (its dark side follows the dark shade).
+pub(crate) const SCHEMES: [&str; 6] = ["arke", "nord", "dracula", "solarized", "gruvbox", "tokyo_night"];
+
+/// Light and dark palettes of every scheme but Arke's, in [`SCHEMES`] order.
+const SCHEME_PALETTES: [(&Palette, &Palette); 5] = [
+    (&NORD_LIGHT, &NORD_DARK),
+    (&DRACULA_LIGHT, &DRACULA_DARK),
+    (&SOLARIZED_LIGHT, &SOLARIZED_DARK),
+    (&GRUVBOX_LIGHT, &GRUVBOX_DARK),
+    (&TOKYO_NIGHT_LIGHT, &TOKYO_NIGHT_DARK),
+];
+
+/// Index of the scheme in use in [`SCHEMES`] (0: Arke's).
+static SCHEME: AtomicU32 = AtomicU32::new(0);
+
+/// Picks the color scheme by its setting value (unknown: Arke's). Returns whether it changed; set
+/// it before the dark shade, accent and tint, which are worked out against its palettes.
+pub(crate) fn set_scheme(id: &str) -> bool {
+    let ix = SCHEMES.iter().position(|s| *s == id).unwrap_or(0) as u32;
+    let changed = SCHEME.swap(ix, Ordering::Relaxed) != ix;
+    if changed {
+        LOOK.fetch_add(1, Ordering::Relaxed);
+    }
+    changed
+}
+
+/// The light and dark palettes of scheme `ix` (`None`: Arke's).
+fn scheme_at(ix: usize) -> Option<(&'static Palette, &'static Palette)> {
+    ix.checked_sub(1).and_then(|i| SCHEME_PALETTES.get(i)).copied()
+}
+
+/// The scheme in use, unless it is Arke's.
+fn scheme_palettes() -> Option<(&'static Palette, &'static Palette)> {
+    scheme_at(SCHEME.load(Ordering::Relaxed) as usize)
+}
+
+/// A scheme other than Arke's is in use: its colors are painted as they are, without Mica.
+pub(crate) fn scheme_active() -> bool {
+    scheme_palettes().is_some()
+}
+
+fn light_palette() -> &'static Palette {
+    scheme_palettes().map_or(&LIGHT, |(light, _)| light)
+}
+
+/// A mini window in scheme `ix` (in [`SCHEMES`]) and the light or dark theme, for the scheme
+/// tiles in Settings. Arke's dark side follows the chosen dark shade.
+pub(crate) fn scheme_preview(ix: usize, dark: bool) -> ModePreview {
+    let palette = match (scheme_at(ix), dark) {
+        (Some((light, _)), false) => light,
+        (Some((_, dark)), true) => dark,
+        (None, false) => &LIGHT,
+        (None, true) if DARK_GRAY.load(Ordering::Relaxed) => &GRAY,
+        (None, true) => &DARK,
+    };
+    ModePreview {
+        frame: palette.ground,
+        paper: palette.surface,
+        ink: alpha(palette.ink, palette.a_muted),
+        ink_faint: alpha(palette.ink, palette.a_disabled),
+        accent: palette.signal,
+    }
+}
+
 /// What differs between the two dark shades besides the palette.
 struct DarkShade {
     /// Base of the translucent paper under Mica.
@@ -625,7 +868,7 @@ pub(crate) fn set_accent(color: Option<u32>) -> bool {
         None => [NO_ACCENT; 4],
         Some(rgb) => {
             let color = hex(rgb & 0x00ff_ffff);
-            let (light, on_light) = accent_for(color, &LIGHT);
+            let (light, on_light) = accent_for(color, light_palette());
             let (dark, on_dark) = accent_for(color, dark_palette());
             [pack(light), pack(on_light), pack(dark), pack(on_dark)]
         }
@@ -633,7 +876,7 @@ pub(crate) fn set_accent(color: Option<u32>) -> bool {
     let washes = match color {
         None => [NO_ACCENT; 2],
         Some(_) => [
-            wash_strength(hex(values[0]), &LIGHT).to_bits(),
+            wash_strength(hex(values[0]), light_palette()).to_bits(),
             wash_strength(hex(values[2]), dark_palette()).to_bits(),
         ],
     };
@@ -774,8 +1017,9 @@ pub(crate) fn set_mica(on: bool) {
     }
 }
 
+/// Under a color scheme other than Arke's the window is solid: the material would shift its colors.
 pub(crate) fn mica() -> bool {
-    MICA.load(Ordering::Relaxed)
+    MICA.load(Ordering::Relaxed) && !scheme_active()
 }
 
 // --- Background tint ---
@@ -804,7 +1048,7 @@ pub(crate) fn set_tint(color: Option<u32>) -> bool {
         Some(rgb) => {
             let color = hex(rgb & 0x00ff_ffff);
             [
-                pack(tint_for(color, &LIGHT)),
+                pack(tint_for(color, light_palette())),
                 pack(tint_for(color, dark_palette())),
             ]
         }
@@ -815,7 +1059,7 @@ pub(crate) fn set_tint(color: Option<u32>) -> bool {
             let color = hex(rgb & 0x00ff_ffff);
             let like = |base: Rgba| pack(tint_like(color, base, PAPER_TINT_CHROMA));
             [
-                like(LIGHT.surface),
+                like(light_palette().surface),
                 like(dark_palette().surface),
                 like(hex(MICA_PAPER_LIGHT)),
                 like(hex(dark_shade().mica_paper)),
@@ -867,10 +1111,12 @@ pub(crate) struct ModePreview {
 /// accent are worked out for the shade in use, so the other dark tile shows its plain palette
 /// with the accent.
 pub(crate) fn mode_preview(dark: bool, gray: bool) -> ModePreview {
-    let palette = match (dark, gray) {
-        (false, _) => &LIGHT,
-        (true, false) => &DARK,
-        (true, true) => &GRAY,
+    let palette = match (scheme_palettes(), dark, gray) {
+        (Some((light, _)), false, _) => light,
+        (Some((_, dark)), true, _) => dark,
+        (None, false, _) => &LIGHT,
+        (None, true, false) => &DARK,
+        (None, true, true) => &GRAY,
     };
     let slot = usize::from(dark);
     let in_use = !dark || gray == DARK_GRAY.load(Ordering::Relaxed);
@@ -939,6 +1185,9 @@ pub(crate) fn set_dark_gray(gray: bool) -> bool {
 }
 
 fn dark_palette() -> &'static Palette {
+    if let Some((_, dark)) = scheme_palettes() {
+        return dark;
+    }
     if DARK_GRAY.load(Ordering::Relaxed) {
         &GRAY
     } else {
@@ -946,8 +1195,9 @@ fn dark_palette() -> &'static Palette {
     }
 }
 
+/// The schemes' dark palettes go with the near-black shade's selection strength.
 fn dark_shade() -> &'static DarkShade {
-    if DARK_GRAY.load(Ordering::Relaxed) {
+    if DARK_GRAY.load(Ordering::Relaxed) && !scheme_active() {
         &GRAY_SHADE
     } else {
         &BLACK_SHADE
@@ -955,7 +1205,7 @@ fn dark_shade() -> &'static DarkShade {
 }
 
 fn p() -> &'static Palette {
-    if is_dark() { dark_palette() } else { &LIGHT }
+    if is_dark() { dark_palette() } else { light_palette() }
 }
 
 const fn alpha(c: Rgba, a: f32) -> Rgba {
@@ -1659,6 +1909,37 @@ mod tests {
                 luminance(p.overlay) >= luminance(p.surface),
                 "overlay dark={dark}"
             );
+        }
+    }
+
+    /// Every color scheme meets the same text targets as Arke's palettes, in its light and dark
+    /// palettes, on both backgrounds.
+    #[test]
+    fn color_schemes_meet_contrast_targets() {
+        assert_eq!(SCHEMES.len(), SCHEME_PALETTES.len() + 1);
+        for (ix, &(light, dark)) in SCHEME_PALETTES.iter().enumerate() {
+            let name = SCHEMES[ix + 1];
+            for (is_dark, p, selection) in [(false, light, 0.10), (true, dark, BLACK_SHADE.selection)] {
+                for bg in [p.surface, p.ground] {
+                    assert!(contrast(alpha(p.ink, p.a_muted), bg) >= 7.0, "{name} muted dark={is_dark}");
+                    assert!(contrast(alpha(p.ink, p.a_subtle), bg) >= 4.5, "{name} subtle dark={is_dark}");
+                    assert!(contrast(p.signal, bg) >= 4.5, "{name} signal dark={is_dark}");
+                    assert!(contrast(p.danger, bg) >= 4.5, "{name} danger dark={is_dark}");
+                }
+                assert!(contrast(p.on_signal, p.signal) >= 4.5, "{name} on signal dark={is_dark}");
+                assert!(contrast(p.ink, mix(p.surface, p.signal, p.a_signal_wash)) >= 9.5, "{name} wash");
+                assert!(contrast(p.ink, mix(p.surface, p.ink, selection)) >= 8.5, "{name} selection");
+                assert!(contrast(p.ink, mix(p.surface, p.ink, p.a_wash_strong)) >= 9.5, "{name} wash strong");
+                for color in [p.diff_unique, p.diff_changed] {
+                    assert!(contrast(color, mix(p.surface, color, 0.12)) >= 4.5, "{name} badge");
+                }
+                assert!(contrast(p.ink, p.danger_surface) >= 10.0, "{name} infobar text");
+                assert!(contrast(p.danger, p.danger_surface) >= 3.0, "{name} infobar icon");
+                assert!(luminance(p.ground) < luminance(p.overlay), "{name} stage");
+                assert!(contrast(alpha(p.ink, subtle_raised(p)), p.overlay) >= 4.5, "{name} raised");
+                assert!(luminance(p.overlay) >= luminance(p.surface), "{name} overlay");
+                assert_eq!(luminance(p.surface) < 0.2, is_dark, "{name} reads as its theme");
+            }
         }
     }
 

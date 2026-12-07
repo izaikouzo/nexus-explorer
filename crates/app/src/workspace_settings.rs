@@ -87,8 +87,8 @@ pub(super) struct SettingsPage {
     pub(super) focus: FocusHandle,
     /// The categories, one tab stop: Up and Down pick the category (#322).
     nav_focus: FocusHandle,
-    /// The theme, accent and tint tile groups, one tab stop each (#322).
-    radios: [FocusHandle; 3],
+    /// The theme, accent, tint and color scheme tile groups, one tab stop each (#322).
+    radios: [FocusHandle; 4],
     /// Settings is a tab, as in Files; this is the owning tab.
     pub(super) owner: super::pages::Owner,
     scroll: ScrollHandle,
@@ -1402,6 +1402,16 @@ impl Workspace {
             theme_body(s, &page.radios[0], keys(&page.radios[0])),
             cx,
         )];
+        appearance.push(expander(
+            "scheme",
+            Icon::Theme,
+            t!("settings.scheme"),
+            t!("settings.scheme_desc"),
+            look_summary(theme::signal(), scheme_label(&s.scheme)),
+            page.expanded.contains("scheme"),
+            scheme_body(s, &page.radios[3], keys(&page.radios[3])),
+            cx,
+        ));
         appearance.extend(material);
         appearance.extend([
             expander(
@@ -3022,6 +3032,18 @@ impl TileLook {
         }
     }
 
+    /// Color scheme `ix` (in `theme::SCHEMES`) in the current theme.
+    fn scheme(ix: usize) -> Self {
+        let look = theme::scheme_preview(ix, theme::is_dark());
+        Self {
+            frame: look.frame,
+            paper: look.paper,
+            ink: look.ink,
+            faint: look.ink_faint,
+            accent: look.accent,
+        }
+    }
+
     /// The light or dark theme, whatever the current one is.
     fn mode(dark: bool, gray: bool) -> Self {
         let look = theme::mode_preview(dark, gray);
@@ -3383,6 +3405,67 @@ pub(super) fn theme_tiles(
         })
         .collect();
     radio_group("theme-tiles", t!("settings.theme"), focus, picks, at, tiles).into_any_element()
+}
+
+/// Color scheme tiles (Nexus), each drawn in the current light or dark theme. Picking one goes
+/// back to the scheme's own accent and an untinted frame, so it shows as designed; both can be
+/// set again on top.
+fn scheme_body(s: &Settings, focus: &FocusHandle, held: Held) -> AnyElement {
+    let (width, height) = THEME_TILE;
+    let current = theme::SCHEMES
+        .iter()
+        .position(|id| *id == s.scheme)
+        .unwrap_or(0);
+    let mut picks = Vec::new();
+    let tiles = theme::SCHEMES
+        .iter()
+        .enumerate()
+        .map(|(ix, &id)| {
+            let selected = ix == current;
+            let pick = pick(
+                move |st| {
+                    if st.scheme != id {
+                        st.scheme = id.to_owned();
+                        st.accent = Accent::Arke;
+                        st.tint = Tint::None;
+                    }
+                },
+                held,
+                selected,
+            );
+            picks.push(Rc::clone(&pick.0));
+            tile(
+                ("scheme", ix),
+                scheme_label(id),
+                selected,
+                (width, height),
+                mini_window(TileLook::scheme(ix), width).into_any_element(),
+                &pick,
+            )
+        })
+        .collect();
+    radio_group(
+        "scheme-tiles",
+        t!("settings.scheme"),
+        focus,
+        picks,
+        Some(current),
+        tiles,
+    )
+    .into_any_element()
+}
+
+/// Name of a color scheme (unknown: Arke's).
+fn scheme_label(id: &str) -> String {
+    match id {
+        "nord" => t!("scheme.nord"),
+        "dracula" => t!("scheme.dracula"),
+        "solarized" => t!("scheme.solarized"),
+        "gruvbox" => t!("scheme.gruvbox"),
+        "tokyo_night" => t!("scheme.tokyo_night"),
+        _ => t!("scheme.arke"),
+    }
+    .into_owned()
 }
 
 /// Right side of the Theme header: the current choice.

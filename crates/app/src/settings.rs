@@ -592,6 +592,9 @@ pub(crate) struct Settings {
     /// Names the user gave favorites (#259), shown on their tile or row in the sidebar only.
     pub(crate) favorite_names: crate::place_names::Names,
     pub(crate) theme: ThemeMode,
+    /// Color scheme (Nexus): `arke` (Arke's own colors) or one of `theme::SCHEMES`. Unknown
+    /// values read as Arke's.
+    pub(crate) scheme: String,
     /// Background of the dark theme.
     pub(crate) dark_shade: DarkShade,
     /// The sidebar is collapsed to a column of icons (Ctrl+B).
@@ -836,6 +839,7 @@ impl Default for Settings {
             place_names: crate::place_names::Names::new(),
             favorite_names: crate::place_names::Names::new(),
             theme: ThemeMode::default(),
+            scheme: "arke".to_owned(),
             accent: Accent::default(),
             tint: Tint::default(),
             material: Material::default(),
@@ -1970,6 +1974,14 @@ mod tests {
     }
 
     /// Settings from before 0.5 get the new near-black dark theme; the gray one is a choice.
+    #[test]
+    fn color_scheme_defaults_to_arke() {
+        let old = parse_settings(br#"{"theme": "dark"}"#, Path::new("settings.json")).unwrap();
+        assert_eq!(old.scheme, "arke");
+        let nord = parse_settings(br#"{"scheme": "nord"}"#, Path::new("settings.json")).unwrap();
+        assert_eq!(nord.scheme, "nord");
+    }
+
     #[test]
     fn dark_shade_defaults_to_black() {
         let old = parse_settings(br#"{"theme": "dark"}"#, Path::new("settings.json")).unwrap();
