@@ -30,6 +30,8 @@ actions!(
         DeleteFiles,
         DeletePermanently,
         RenameFile,
+        /// Ctrl+Shift+F2: the bulk rename dialog for the selection (Nexus).
+        BulkRename,
         /// Tab in the rename box: commits and renames the next item.
         RenameNext,
         /// Shift+Tab in the rename box: commits and renames the previous item.
@@ -51,6 +53,7 @@ pub(crate) fn bind_keys(cx: &mut App) {
         KeyBinding::new("delete", DeleteFiles, root),
         KeyBinding::new("shift-delete", DeletePermanently, root),
         KeyBinding::new("f2", RenameFile, root),
+        KeyBinding::new("ctrl-shift-f2", BulkRename, root),
         KeyBinding::new("ctrl-shift-n", NewFolder, root),
         KeyBinding::new("ctrl-z", UndoFileOp, root),
         KeyBinding::new("ctrl-y", RedoFileOp, root),
@@ -1177,6 +1180,142 @@ impl Explorer {
         }
     }
 
+    /// Opens the bulk rename dialog for the selected items of this folder (or the cursor item).
+    pub(super) fn bulk_rename(&mut self, _: &BulkRename, _: &mut Window, cx: &mut Context<Self>) {
+        let Some(dir) = self.current_path().map(Path::to_path_buf) else {
+            return;
+        };
+        if arke_core::remote::is_remote(&dir) {
+            self.notice = Some(t!("bulk_rename.not_here").into_owned());
+            cx.notify();
+            return;
+        }
+        let Some(view) = self.view() else { return };
+        let cursor = self
+            .cursor
+            .and_then(|ix| view.get(ix).map(|e| Arc::clone(&e.name)));
+        let any_selected = self.selection.len() > 0;
+        // Items of this folder only (not rows of folders expanded in the tree).
+        let picked: Vec<&arke_core::Entry> = view
+            .iter()
+            .filter(|e| !e.name.contains('\\'))
+            .filter(|e| {
+                if any_selected {
+                    self.selection.contains(&e.name)
+                } else {
+                    cursor.as_ref() == Some(&e.name)
+                }
+            })
+            .collect();
+        if picked.is_empty() {
+            return;
+        }
+        let offset = crate::win::clock().utc_offset;
+        let items: Vec<arke_core::bulk_rename::RenameItem> = picked
+            .iter()
+            .map(|e| {
+                arke_core::bulk_rename::RenameItem::new(&*e.name, e.is_dir_like())
+                    .with_dates(local_date(e.modified, offset), local_date(e.created, offset))
+            })
+            .collect();
+        let chosen: HashSet<String> = items.iter().map(|i| i.name.to_lowercase()).collect();
+        // Every other name in the folder, from the disk: hidden or filtered-out names count too.
+        let existing: Vec<String> = std::fs::read_dir(&dir)
+            .map(|read| {
+                read.flatten()
+                    .map(|e| e.file_name().to_string_lossy().into_owned())
+                    .filter(|n| !chosen.contains(&n.to_lowercase()))
+                    .collect()
+            })
+            .unwrap_or_default();
+        let today = local_date(Some(std::time::SystemTime::now()), offset);
+        cx.emit(super::ExplorerEvent::BulkRename(
+            crate::bulk_rename_dialog::BulkRenameAsk {
+                dir,
+                items,
+                existing,
+                today,
+            },
+        ));
+    }
+
+    /// Runs a bulk rename from the dialog on a background thread (no-replace renames, temporary
+    /// names for swaps, a journal), then says how it went and selects the new names.
+    pub(crate) fn run_bulk_rename(
+        &mut self,
+        dir: PathBuf,
+        pairs: Vec<(String, String)>,
+        cx: &mut Context<Self>,
+    ) {
+        // Tests keep their journals out of the real profile.
+        let journal = if cfg!(test) {
+            Some(std::env::temp_dir().join(format!("nexus-test-rename-journal-{}", std::process::id())))
+        } else {
+            crate::paths::rename_journal_dir()
+        };
+        let Some(journal) = journal else {
+            self.error = Some(t!("bulk_rename.failed", error = "-").into_owned());
+            cx.notify();
+            return;
+        };
+        let (tx, rx) = flume::bounded(1);
+        spawn_thread("bulk-rename", move || {
+            let result = arke_core::rename_exec::run(
+                &dir,
+                &pairs,
+                &arke_core::rename_exec::RealOps,
+                &journal,
+            );
+            // Keep the newest 200 operations, at most 30 days old.
+            let _ = arke_core::rename_history::prune(
+                &journal,
+                200,
+                std::time::Duration::from_secs(30 * 24 * 3600),
+            );
+            let _ = tx.send(result);
+        });
+        cx.spawn(async move |this, cx| {
+            if let Ok(result) = rx.recv_async().await {
+                let _ = this.update(cx, |this, cx| this.bulk_rename_done(result, cx));
+            }
+        })
+        .detach();
+    }
+
+    fn bulk_rename_done(
+        &mut self,
+        result: std::io::Result<arke_core::rename_exec::Outcome>,
+        cx: &mut Context<Self>,
+    ) {
+        match result {
+            Err(e) => {
+                self.error = Some(t!("bulk_rename.failed", error = e.to_string()).into_owned());
+            }
+            Ok(out) => {
+                let select: Vec<Arc<str>> = out
+                    .renamed
+                    .iter()
+                    .filter_map(|(_, new)| new.file_name())
+                    .map(|n| Arc::from(n.to_string_lossy().as_ref()))
+                    .collect();
+                if !select.is_empty() {
+                    self.selection.select_names(select);
+                }
+                self.notice = Some(if out.failed.is_empty() {
+                    t!("bulk_rename.done", count = out.renamed.len()).into_owned()
+                } else {
+                    t!(
+                        "bulk_rename.partly",
+                        done = out.renamed.len(),
+                        failed = out.failed.len()
+                    )
+                    .into_owned()
+                });
+            }
+        }
+        cx.notify();
+    }
+
     pub(super) fn start_rename(
         &mut self,
         name: Arc<str>,
@@ -2062,6 +2201,20 @@ fn undo_subject(undo: &Undo) -> Option<(String, usize)> {
             .map(|n| n.to_string_lossy().into_owned()),
     }?;
     Some((first, undo.len()))
+}
+
+/// A time as `YYYY-MM-DD` in local time (`offset`: seconds ahead of UTC), for bulk rename
+/// patterns; empty when unknown.
+fn local_date(time: Option<std::time::SystemTime>, offset: i64) -> String {
+    let Some(time) = time else {
+        return String::new();
+    };
+    let secs = match time.duration_since(std::time::UNIX_EPOCH) {
+        Ok(d) => i64::try_from(d.as_secs()).unwrap_or(i64::MAX),
+        Err(e) => -i64::try_from(e.duration().as_secs()).unwrap_or(i64::MAX),
+    };
+    let (y, m, d) = arke_core::time::civil_from_days((secs + offset).div_euclid(86_400));
+    format!("{y:04}-{m:02}-{d:02}")
 }
 
 #[cfg(test)]

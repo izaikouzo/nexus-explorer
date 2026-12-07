@@ -146,6 +146,7 @@ pub(crate) fn bind_keys(cx: &mut App) {
     welcome::bind_keys(cx);
     crate::net_dialog::bind_keys(cx);
     crate::archive_password::bind_keys(cx);
+    crate::bulk_rename_dialog::bind_keys(cx);
     crate::recycle_bin::bind_keys(cx);
     crate::home::bind_keys(cx);
     let ctx = Some("Workspace");
@@ -460,6 +461,8 @@ pub(crate) struct Workspace {
     /// Further archives asking for their password while that dialog is open (several extracted
     /// at once, #407): asked one after another.
     archive_password_waiting: Vec<(Entity<Explorer>, crate::archive_password::PasswordAsk)>,
+    /// Bulk rename dialog (Nexus M04), and the pane that runs it.
+    bulk_rename: Option<BulkRenameSlot>,
     /// Saved workspaces panel.
     workspaces: Option<(Entity<saved::WorkspacesPanel>, Subscription)>,
     /// The saved workspace this window was opened from or saved as last (#269).
@@ -539,6 +542,13 @@ struct ArchivePasswordSlot {
     view: Entity<Explorer>,
     archive: PathBuf,
     here: bool,
+    _events: Subscription,
+}
+
+/// Open bulk rename dialog and the pane it renames in.
+struct BulkRenameSlot {
+    dialog: Entity<crate::bulk_rename_dialog::BulkRenameDialog>,
+    view: Entity<Explorer>,
     _events: Subscription,
 }
 
@@ -623,6 +633,55 @@ impl Workspace {
             self.ask_password(&view, &ask, window, cx);
         }
         cx.notify();
+    }
+
+    /// Opens the bulk rename dialog for what `view` picked (one at a time).
+    fn open_bulk_rename(
+        &mut self,
+        view: &Entity<Explorer>,
+        ask: &crate::bulk_rename_dialog::BulkRenameAsk,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.bulk_rename.is_some() {
+            return;
+        }
+        let ask = ask.clone();
+        let dialog =
+            cx.new(|cx| crate::bulk_rename_dialog::BulkRenameDialog::new(ask, window, cx));
+        let events = cx.subscribe_in(&dialog, window, Self::on_bulk_rename);
+        self.bulk_rename = Some(BulkRenameSlot {
+            dialog,
+            view: view.clone(),
+            _events: events,
+        });
+        cx.notify();
+    }
+
+    fn on_bulk_rename(
+        &mut self,
+        _: &Entity<crate::bulk_rename_dialog::BulkRenameDialog>,
+        event: &crate::bulk_rename_dialog::BulkRenameEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(slot) = self.bulk_rename.take() else {
+            return;
+        };
+        self.focus_active(window, cx);
+        if let crate::bulk_rename_dialog::BulkRenameEvent::Apply { dir, pairs } = event {
+            let (dir, pairs) = (dir.clone(), pairs.clone());
+            slot.view
+                .update(cx, |v, cx| v.run_bulk_rename(dir, pairs, cx));
+        }
+        cx.notify();
+    }
+
+    #[cfg(test)]
+    pub(crate) fn bulk_rename_for_test(
+        &self,
+    ) -> Option<Entity<crate::bulk_rename_dialog::BulkRenameDialog>> {
+        self.bulk_rename.as_ref().map(|slot| slot.dialog.clone())
     }
 
     #[cfg(test)]
@@ -930,6 +989,7 @@ impl Workspace {
             net_dialog: None,
             archive_password: None,
             archive_password_waiting: Vec::new(),
+            bulk_rename: None,
             workspaces: None,
             saved_shown: None,
             _saved_workspaces: saved_workspaces,
@@ -1581,6 +1641,7 @@ impl Workspace {
                 self.remote_login(path, source, window, cx);
             }
             ExplorerEvent::ArchivePassword(ask) => self.ask_password(source, ask, window, cx),
+            ExplorerEvent::BulkRename(ask) => self.open_bulk_rename(source, ask, window, cx),
             ExplorerEvent::NetLogin(path) => {
                 // The pane that asked (`locate` found it at tab_ix, pane_ix) reopens the path.
                 let view = Some(source.clone());
@@ -3468,6 +3529,7 @@ impl Render for Workspace {
                     .as_ref()
                     .map(|slot| slot.dialog.clone()),
             )
+            .children(self.bulk_rename.as_ref().map(|slot| slot.dialog.clone()))
             .children(self.workspaces.as_ref().map(|(panel, _)| panel.clone()))
             .children(self.palette.as_ref().map(|(palette, _)| {
                 // Ctrl+T: clicking the backdrop closes it.

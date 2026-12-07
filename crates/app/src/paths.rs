@@ -72,6 +72,12 @@ pub(crate) fn log_file() -> Option<PathBuf> {
     local_file("arke.log")
 }
 
+/// `%LOCALAPPDATA%\Arke\rename-journal`: one journal per bulk rename (Nexus M04), read by the
+/// rename history and its undo.
+pub(crate) fn rename_journal_dir() -> Option<PathBuf> {
+    local_file("rename-journal")
+}
+
 /// `%LOCALAPPDATA%\Arke\index.bin`: the search index kept between runs.
 pub(crate) fn index_cache_file() -> Option<PathBuf> {
     local_file("index.bin")
