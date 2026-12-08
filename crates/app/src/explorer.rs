@@ -1138,6 +1138,10 @@ pub(crate) struct Explorer {
     pub(crate) showing_cached: bool,
     /// Changes on every navigation; auto-retry only reopens if the user hasn't gone elsewhere.
     retry_token: u64,
+    /// Git state of the repository the folder is in (Nexus M06), `None` outside one.
+    pub(crate) git: Option<Arc<crate::git_status::GitStatus>>,
+    /// Which [`Self::refresh_git`] call the next answer must come from.
+    git_generation: u64,
     last_timing: Option<ListTiming>,
     started_at: Instant,
     pub(crate) metrics: Metrics,
@@ -1445,6 +1449,8 @@ impl Explorer {
             error_action: None,
             showing_cached: false,
             retry_token: 0,
+            git: None,
+            git_generation: 0,
             last_timing: None,
             started_at,
             metrics: Metrics::default(),
@@ -1708,6 +1714,7 @@ impl Explorer {
             // So does Quick Look: left open, it would pop up again over the new folder.
             self.close_quick_look(cx);
         }
+        self.refresh_git(&path, cx);
         self.pending = Some(PendingNav {
             generation,
             path,
@@ -1731,6 +1738,37 @@ impl Explorer {
             });
         }));
         cx.notify();
+    }
+
+    /// Reads the Git state of the repository `path` is in, on a background thread (Nexus M06):
+    /// on every navigation and refresh, and after a file operation. Network and remote folders
+    /// aren't looked at (finding the repository walks up the path).
+    pub(crate) fn refresh_git(&mut self, path: &Path, cx: &mut Context<Self>) {
+        self.git_generation += 1;
+        let generation = self.git_generation;
+        if arke_core::remote::is_remote(path) || path.starts_with(r"\\") {
+            self.git = None;
+            return;
+        }
+        let path = path.to_path_buf();
+        let (tx, rx) = flume::bounded(1);
+        spawn_thread("git-status", move || {
+            let status = crate::git_status::repo_root(&path)
+                .and_then(|root| crate::git_status::status(&root).ok());
+            let _ = tx.send(status);
+        });
+        cx.spawn(async move |this, cx| {
+            let Ok(status) = rx.recv_async().await else {
+                return;
+            };
+            let _ = this.update(cx, |this, cx| {
+                if this.git_generation == generation {
+                    this.git = status.map(Arc::new);
+                    cx.notify();
+                }
+            });
+        })
+        .detach();
     }
 
     /// Error banner button: retry, or log in with credentials and then open.

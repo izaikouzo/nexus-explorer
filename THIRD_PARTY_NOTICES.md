@@ -26,7 +26,7 @@ Nexus takes the WARP device creation and the hardware/software adapter split fro
 `third_party/gpui-pre-windows/src/directx_devices.rs` (see `third_party/README.md`). The rest of the
 fork, including its renderer hot swap, is not used.
 
-## rustyfiles (MIT), bulk rename and tags
+## rustyfiles (MIT), bulk rename, tags and Git status
 
 - License: MIT License
 - Copyright (c) 2026 Özer Güzel (gelenmedya)
@@ -36,6 +36,9 @@ Nexus's `crates/core/src/bulk_rename.rs` is ported from rustyfiles' `crates/rf-c
 (name computation, validation, the swap-safe plan and `tidy_name`); the file header lists the changes.
 Nexus's `crates/core/src/tags.rs` is ported from rustyfiles' `crates/rf-core/src/tags.rs` (the tag
 store, toggling, the items of one folder); Nexus adds each item's file identity and `relocate`.
+Nexus's `crates/app/src/git_status.rs` is ported from rustyfiles' `crates/rf-win/src/git.rs` (the
+status part: running `git status --porcelain=v2`, switching off a repository's own programs, parsing,
+folder states); branches, checkout and network commands are not ported.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and
 associated documentation files (the "Software"), to deal in the Software without restriction,

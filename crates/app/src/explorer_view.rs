@@ -934,6 +934,17 @@ impl Explorer {
             } else {
                 tn!("info.items", model.entries.len()).into_owned()
             });
+            // Nexus M06: the Git branch, with commits not pushed (up) and not pulled (down).
+            if let Some(git) = &self.git {
+                let mut branch = t!("git.branch", name = git.branch).into_owned();
+                if git.ahead > 0 {
+                    branch.push_str(&format!(" \u{2191}{}", git.ahead));
+                }
+                if git.behind > 0 {
+                    branch.push_str(&format!(" \u{2193}{}", git.behind));
+                }
+                parts.push(branch);
+            }
             if self.is_filtering() {
                 parts.extend(self.content_info());
             }
@@ -1195,6 +1206,7 @@ impl Explorer {
         rename_input: Option<(Entity<TextInput>, Option<NameError>)>,
         (in_cloud, sync): (bool, Option<arke_core::entry::CloudSync>),
         tags: Vec<u32>,
+        git: Option<crate::git_status::FileState>,
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
         let press: NamePress =
@@ -1220,6 +1232,7 @@ impl Explorer {
             ))
             .children(cloud_badge(ix, entry, in_cloud, sync))
             .children(tag_dots(&tags))
+            .children(git.map(git_badge))
     }
 
     /// A row's Name column: checkbox, tree lead, icon and name, as wide as the header's Name
@@ -1280,6 +1293,16 @@ impl Explorer {
                     .unwrap_or_default()
             })
             .collect();
+        // Nexus M06: each visible row's Git state.
+        let git_states: Vec<Option<crate::git_status::FileState>> = range
+            .clone()
+            .filter_map(|ix| entries.get(ix))
+            .map(|entry| {
+                self.git.as_ref().zip(tag_dir.as_ref()).and_then(|(git, dir)| {
+                    crate::git_status::state_for_child(git, dir, &entry.name)
+                })
+            })
+            .collect();
         let rows = range
             .filter_map(|ix| entries.get(ix).map(|entry| (ix, entry)))
             .enumerate()
@@ -1325,6 +1348,7 @@ impl Explorer {
                                 rename_input,
                                 (in_cloud, sync.get(&entry.name).copied()),
                                 tag_colors.get(k).cloned().unwrap_or_default(),
+                                git_states.get(k).copied().flatten(),
                                 cx,
                             )),
                     )
@@ -4144,6 +4168,25 @@ pub(super) fn date_cell(
                 shell.format_time_short(t)
             }
         }))
+}
+
+/// An item's Git state after its name (Nexus M06): the letter `git status --short` uses, in the
+/// color of what it means (changed, added, gone or in conflict, not tracked, ignored).
+fn git_badge(state: crate::git_status::FileState) -> gpui::Div {
+    use crate::git_status::FileState;
+    let color = match state {
+        FileState::Modified | FileState::Renamed => theme::diff_changed(),
+        FileState::Added => theme::synced(),
+        FileState::Deleted | FileState::Conflicted => theme::danger(),
+        FileState::Untracked => theme::text_muted(),
+        FileState::Ignored => theme::text_disabled(),
+    };
+    div()
+        .flex_none()
+        .text_size(theme::fs_11())
+        .font_weight(theme::FW_STRONG)
+        .text_color(color)
+        .child(state.letter())
 }
 
 /// An item's tags after its name (Nexus): a dot in each tag's color, three at most.

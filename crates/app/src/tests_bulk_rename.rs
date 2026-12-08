@@ -282,3 +282,42 @@ fn a_tag_follows_its_file_through_a_rename_in_the_app(cx: &mut TestAppContext) {
         "not left on the old name"
     );
 }
+
+/// Nexus M06: in a Git repository each item shows its state and the bar shows the branch. Skipped
+/// where git isn't installed.
+#[gpui::test]
+fn a_folder_in_a_git_repository_shows_each_items_state(cx: &mut TestAppContext) {
+    let names = ["new.txt"];
+    let (dir, _guard) = sandbox(&names);
+    let git = |args: &[&str]| {
+        std::process::Command::new("git")
+            .args(args)
+            .current_dir(&dir)
+            .output()
+            .is_ok_and(|o| o.status.success())
+    };
+    if !git(&["init", "-q", "-b", "trunk"]) {
+        eprintln!("git not available: skipped");
+        return;
+    }
+    let (_ws, view, cx) = open(cx, &dir, &names);
+    let deadline = Instant::now() + Duration::from_secs(20);
+    loop {
+        let state = view.read_with(cx, |v, _| {
+            v.git
+                .as_ref()
+                .and_then(|g| crate::git_status::state_for_child(g, &dir, "new.txt"))
+        });
+        if state == Some(crate::git_status::FileState::Untracked) {
+            break;
+        }
+        assert!(Instant::now() < deadline, "new.txt shows as untracked");
+        cx.run_until_parked();
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    let info = view.read_with(cx, |v, cx| v.info_parts(cx));
+    assert!(
+        info.iter().any(|p| p.contains("trunk")),
+        "the branch is in the bar: {info:?}"
+    );
+}

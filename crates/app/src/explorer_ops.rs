@@ -2246,6 +2246,10 @@ impl Explorer {
         self.recheck_shelf(cx);
         // Tagged items may have been renamed or moved (Nexus).
         crate::tags::follow(cx);
+        // And the Git state of what's shown may have changed (Nexus M06).
+        if let Some(path) = self.current_path().map(std::path::Path::to_path_buf) {
+            self.refresh_git(&path, cx);
+        }
         if let Some(id) = follow.job {
             if let Some(subject) = follow.subject.clone() {
                 crate::op_center::OpCenter::set_subject(cx, id, subject);
