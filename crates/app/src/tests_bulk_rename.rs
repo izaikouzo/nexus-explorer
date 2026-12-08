@@ -212,3 +212,37 @@ fn ctrl_z_undoes_the_whole_bulk_rename(cx: &mut TestAppContext) {
     assert_eq!(std::fs::read_to_string(dir.join("b.txt")).unwrap(), "b.txt");
     assert_eq!(std::fs::read_to_string(dir.join("c.txt")).unwrap(), "c.txt", "not touched");
 }
+
+/// Tags: the list shows the tagged items, all or one tag's, and clicking one closes it and goes
+/// to the item's folder.
+#[gpui::test]
+fn tag_list_shows_tagged_items_and_reveals_one(cx: &mut TestAppContext) {
+    let names = ["a.txt", "b.txt", "c.txt"];
+    let (dir, _guard) = sandbox(&names);
+    let (ws, view, cx) = open(cx, &dir, &names);
+    let (red, blue) = cx.update(|_, cx| {
+        let state = crate::tags::menu_state(cx, &[]);
+        (state[0].0, state[4].0)
+    });
+    cx.update(|_, cx| {
+        crate::tags::toggle(cx, &[dir.join("a.txt"), dir.join("b.txt")], red);
+        crate::tags::toggle(cx, &[dir.join("b.txt")], blue);
+    });
+    cx.update(|window, cx| ws.update(cx, |ws, cx| ws.open_tag_list(window, cx)));
+    cx.run_until_parked();
+    let list = ws
+        .update(cx, |ws, _| ws.tag_list_for_test())
+        .expect("tag list open");
+    assert_eq!(
+        list.update(cx, |l, _| l.shown_for_test()),
+        vec![dir.join("a.txt"), dir.join("b.txt")],
+        "c.txt has no tag"
+    );
+    list.update(cx, |l, cx| l.pick_for_test(Some(blue), cx));
+    assert_eq!(list.update(cx, |l, _| l.shown_for_test()), vec![dir.join("b.txt")]);
+    list.update(cx, |l, cx| l.reveal_for_test(0, cx));
+    cx.run_until_parked();
+    assert!(ws.update(cx, |ws, _| ws.tag_list_for_test()).is_none(), "closed");
+    let here = view.update(cx, |v, _| v.model.as_ref().map(|m| m.path.clone()));
+    assert_eq!(here.as_deref(), Some(dir.as_path()), "in the item's folder");
+}

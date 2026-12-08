@@ -56,6 +56,7 @@ mod brand;
 mod bulk_rename_dialog;
 mod rename_history_dialog;
 mod tags;
+mod tag_list_dialog;
 mod build_info;
 mod caption;
 mod cloud_places;

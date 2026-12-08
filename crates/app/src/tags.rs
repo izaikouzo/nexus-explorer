@@ -4,7 +4,7 @@
 use std::path::{Path, PathBuf};
 
 use arke_core::rename_exec::RealOps;
-use arke_core::tags::TagStore;
+use arke_core::tags::{TagDef, TagStore, Tagged};
 use gpui::{App, Global};
 use rust_i18n::t;
 
@@ -80,6 +80,41 @@ pub(crate) fn menu_state(cx: &mut App, paths: &[PathBuf]) -> Vec<(u32, String, u
 pub(crate) fn toggle(cx: &mut App, paths: &[PathBuf], id: u32) {
     ensure(cx);
     cx.global_mut::<Tags>().store.toggle(paths, id, &RealOps);
+    save(cx);
+    cx.refresh_windows();
+}
+
+/// Whether anything has a tag (the sidebar shows its Tags row only then).
+pub(crate) fn any_tagged(cx: &mut App) -> bool {
+    ensure(cx);
+    !cx.global::<Tags>().store.items.is_empty()
+}
+
+/// The tags and the tagged items, by path (for the tag list).
+pub(crate) fn snapshot(cx: &mut App) -> (Vec<TagDef>, Vec<Tagged>) {
+    ensure(cx);
+    let store = &cx.global::<Tags>().store;
+    let mut items: Vec<Tagged> = store.items.values().cloned().collect();
+    items.sort_by(|a, b| a.path.cmp(&b.path));
+    (store.defs.clone(), items)
+}
+
+/// Finds the tagged items that moved (also outside the app) by their identity, saves if any did,
+/// and returns the paths of those not found.
+pub(crate) fn relocate(cx: &mut App) -> Vec<PathBuf> {
+    ensure(cx);
+    let (moved, lost) = cx.global_mut::<Tags>().store.relocate(&RealOps);
+    if moved > 0 {
+        save(cx);
+        cx.refresh_windows();
+    }
+    lost
+}
+
+/// Takes every tag off the items at `paths`, then saves.
+pub(crate) fn forget(cx: &mut App, paths: &[PathBuf]) {
+    ensure(cx);
+    cx.global_mut::<Tags>().store.forget(paths);
     save(cx);
     cx.refresh_windows();
 }

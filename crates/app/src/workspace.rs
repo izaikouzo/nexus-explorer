@@ -148,6 +148,7 @@ pub(crate) fn bind_keys(cx: &mut App) {
     crate::archive_password::bind_keys(cx);
     crate::bulk_rename_dialog::bind_keys(cx);
     crate::rename_history_dialog::bind_keys(cx);
+    crate::tag_list_dialog::bind_keys(cx);
     crate::recycle_bin::bind_keys(cx);
     crate::home::bind_keys(cx);
     let ctx = Some("Workspace");
@@ -464,6 +465,8 @@ pub(crate) struct Workspace {
     archive_password_waiting: Vec<(Entity<Explorer>, crate::archive_password::PasswordAsk)>,
     /// Bulk rename dialog (Nexus M04), and the pane that runs it.
     bulk_rename: Option<BulkRenameSlot>,
+    /// Tag list dialog (Nexus M04).
+    tag_list: Option<(Entity<crate::tag_list_dialog::TagListDialog>, Subscription)>,
     /// Rename history dialog (Nexus M04).
     rename_history: Option<(
         Entity<crate::rename_history_dialog::RenameHistoryDialog>,
@@ -709,6 +712,45 @@ impl Workspace {
             }
         }
         cx.notify();
+    }
+
+    /// Opens the tag list (one at a time), from the sidebar's Tags row.
+    pub(crate) fn open_tag_list(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.tag_list.is_some() {
+            return;
+        }
+        let dialog = cx.new(|cx| crate::tag_list_dialog::TagListDialog::new(window, cx));
+        let events = cx.subscribe_in(&dialog, window, Self::on_tag_list);
+        self.tag_list = Some((dialog, events));
+        cx.notify();
+    }
+
+    fn on_tag_list(
+        &mut self,
+        _: &Entity<crate::tag_list_dialog::TagListDialog>,
+        event: &crate::tag_list_dialog::TagListEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        use crate::tag_list_dialog::TagListEvent;
+        if let TagListEvent::Reveal(path) = event
+            && let (Some(parent), Some(name)) = (path.parent(), path.file_name())
+        {
+            let (parent, name) = (parent.to_path_buf(), name.to_string_lossy().into_owned());
+            self.active_view().update(cx, |e, cx| {
+                e.navigate_selecting(parent, arke_core::NavKind::New, Some(name.into()), cx);
+            });
+        }
+        self.tag_list = None;
+        self.focus_active(window, cx);
+        cx.notify();
+    }
+
+    #[cfg(test)]
+    pub(crate) fn tag_list_for_test(
+        &self,
+    ) -> Option<Entity<crate::tag_list_dialog::TagListDialog>> {
+        self.tag_list.as_ref().map(|(dialog, _)| dialog.clone())
     }
 
     #[cfg(test)]
@@ -1041,6 +1083,7 @@ impl Workspace {
             archive_password_waiting: Vec::new(),
             bulk_rename: None,
             rename_history: None,
+            tag_list: None,
             workspaces: None,
             saved_shown: None,
             _saved_workspaces: saved_workspaces,
@@ -3587,6 +3630,7 @@ impl Render for Workspace {
                     .as_ref()
                     .map(|(dialog, _)| dialog.clone()),
             )
+            .children(self.tag_list.as_ref().map(|(dialog, _)| dialog.clone()))
             .children(self.workspaces.as_ref().map(|(panel, _)| panel.clone()))
             .children(self.palette.as_ref().map(|(palette, _)| {
                 // Ctrl+T: clicking the backdrop closes it.

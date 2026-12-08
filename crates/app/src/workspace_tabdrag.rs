@@ -94,6 +94,8 @@ pub(super) enum PlaceRow {
     Pinned(PathBuf, usize),
     Recycle,
     Shelf(usize),
+    /// The Tags row (Nexus).
+    Tags,
     After(usize),
 }
 

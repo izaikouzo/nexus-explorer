@@ -138,6 +138,58 @@ impl Workspace {
         clippy::too_many_lines,
         reason = "The row is one element chain (look, drop target, drag source, menu); split up it reads worse"
     )]
+    /// The sidebar's Tags row (Nexus), under the Shelf, once anything has a tag: opens the tag
+    /// list.
+    pub(super) fn render_tags_row(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        if !crate::tags::any_tagged(cx) {
+            return None;
+        }
+        let count = crate::tags::snapshot(cx).1.len();
+        let title = t!("menu.tags").into_owned();
+        Some(
+            div()
+                .id("tags-row")
+                .a11y(gpui::Role::Button, title.clone())
+                .h(theme::h_row_side())
+                .flex()
+                .flex_none()
+                .items_center()
+                .gap(theme::s_4())
+                .pl(theme::s_4())
+                .pr(theme::s_8())
+                .rounded(theme::r_8())
+                .cursor_pointer()
+                .hover(|s| s.bg(theme::wash()))
+                .on_click(cx.listener(|this, _: &gpui::ClickEvent, window, cx| {
+                    this.open_tag_list(window, cx);
+                }))
+                .child(div().size(theme::s_20()).flex_none())
+                .child(
+                    svg()
+                        .path(Icon::Tag.path())
+                        .size(theme::icon())
+                        .flex_none()
+                        .text_color(theme::text_muted()),
+                )
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .truncate()
+                        .pl(theme::s_4())
+                        .child(title),
+                )
+                .child(
+                    div()
+                        .flex_none()
+                        .text_size(theme::fs_12())
+                        .text_color(theme::text_subtle())
+                        .child(arke_core::format::format_count(count)),
+                )
+                .into_any_element(),
+        )
+    }
+
     pub(super) fn render_shelf(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let held = ShelfStore::global(cx).read(cx).shelf().clone();
         let present: Vec<PathBuf> = held.present();

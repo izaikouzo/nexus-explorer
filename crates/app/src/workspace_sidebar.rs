@@ -1684,6 +1684,10 @@ impl Workspace {
                 .enumerate()
                 .map(|(ix, row)| flip.row(PlaceRow::Shelf(ix), row)),
         );
+        // Nexus: the Tags row, once anything has a tag.
+        if let Some(row) = self.render_tags_row(cx) {
+            out.push(flip.row(PlaceRow::Tags, row));
+        }
         self.drop_in(SidebarSection::Favorites, &mut out, start);
         out
     }
