@@ -287,3 +287,31 @@ fn a_finished_extraction_counts_every_file(cx: &mut TestAppContext) {
     assert_eq!(detail, FILES as u64);
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// A drive without room for what the archive holds: nothing is extracted and the reason is shown
+/// (Nexus).
+#[gpui::test]
+fn an_archive_bigger_than_the_free_space_is_not_extracted(cx: &mut TestAppContext) {
+    let dir = sandbox("space");
+    make_zip(&dir.join("big.zip"), "big.txt", &"x".repeat(5000));
+    let root = dir.ancestors().last().unwrap().to_path_buf();
+    let shell = Arc::new(FakeShell::default());
+    shell.disk_free.lock().push((root, (100, 1_000_000)));
+    let fs = FakeFs::new();
+    fs.insert_dir(&dir, vec![file("big.zip", 100)]);
+    let dir_str = dir.to_string_lossy().into_owned();
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), &dir_str);
+    wait_until(cx, &view, "load", loaded(&dir_str));
+
+    menu_on(&view, cx, &["big.zip"]);
+    run_command(&view, cx, MenuCommand::ExtractToFolder);
+    wait_extractions(cx, "refused", |jobs| {
+        jobs.len() == 1 && matches!(jobs[0].1, JobState::Failed(_))
+    });
+    if let JobState::Failed(why) = &extractions(cx)[0].1 {
+        let free = arke_core::format::format_size(100);
+        assert!(why.contains(&free), "{why}");
+    }
+    assert!(!dir.join("big").exists(), "no folder left behind");
+    let _ = std::fs::remove_dir_all(&dir);
+}

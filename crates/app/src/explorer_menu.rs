@@ -1463,6 +1463,31 @@ fn report(ops: &crate::shell::OpProgress, p: ExtractProgress) {
     ops.work_total.store(p.total, Ordering::Relaxed);
 }
 
+/// Before extracting (Nexus): the error to give instead when the drive of `dest` hasn't room for
+/// what the archive holds. Only where the archive states its total (zip, 7z) and the drive's free
+/// space is known; anything else leaves it to the extraction. Background thread.
+fn short_of_space(
+    shell: &dyn crate::shell::Shell,
+    kind: archive::ArchiveKind,
+    archive_path: &Path,
+    dest: &Path,
+    decode: &dyn Fn(&[u8]) -> String,
+) -> Option<archive::ArchiveError> {
+    let listing = archive::list_path(kind, archive_path, 0, decode).ok()?;
+    if !listing.complete {
+        return None;
+    }
+    let root = dest.ancestors().last()?.to_path_buf();
+    let (_, (free, _)) = shell
+        .disk_spaces(std::slice::from_ref(&root))
+        .into_iter()
+        .next()?;
+    (listing.size > free).then_some(archive::ArchiveError::NoSpace {
+        needed: listing.size,
+        free,
+    })
+}
+
 /// The archive is fine but compressed in a way Arke has no reader for.
 const fn can_not_read(e: &archive::ArchiveError) -> bool {
     matches!(
@@ -3488,18 +3513,21 @@ fn tags_submenu(tags: &[(u32, String, u32, bool)]) -> MenuEntry {
             "extract",
             move |shell, progress, ops| {
                 let decode = |bytes: &[u8]| shell.decode_ansi(bytes);
-                let result = archive::extract(
-                    &archive_path,
-                    &dest,
-                    kind,
-                    &ExtractOptions {
-                        cancel: &ops.cancel,
-                        progress,
-                        decode_legacy: &decode,
-                        password: password.as_deref(),
-                        workers: archive_workers(shell, &archive_path, &parent),
-                    },
-                );
+                let result = match short_of_space(shell, kind, &archive_path, &dest, &decode) {
+                    Some(short) => Err(short),
+                    None => archive::extract(
+                        &archive_path,
+                        &dest,
+                        kind,
+                        &ExtractOptions {
+                            cancel: &ops.cancel,
+                            progress,
+                            decode_legacy: &decode,
+                            password: password.as_deref(),
+                            workers: archive_workers(shell, &archive_path, &parent),
+                        },
+                    ),
+                };
                 drop(password);
                 // Stopped before writing anything (a password to ask for, a method Arke can't
                 // read): the new folder goes. Only while it is empty, so nothing extracted is lost.

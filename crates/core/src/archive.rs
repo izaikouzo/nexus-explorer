@@ -33,6 +33,11 @@ mod system;
 mod zip_parallel;
 mod zstd;
 
+/// A byte count as shown to people, for [`ArchiveError`]'s messages.
+fn size_text(bytes: &u64) -> String {
+    crate::format::format_size(*bytes)
+}
+
 /// Why an archive could not be extracted, compressed or listed.
 ///
 /// Display is the localized, user-facing message (`archive.*` keys in `core.yml`). Cancellation is
@@ -138,6 +143,22 @@ pub enum ArchiveError {
         /// Underlying error.
         #[source]
         source: sevenz_rust2::Error,
+    },
+    /// The destination drive hasn't room for what the archive holds (Nexus). Checked before
+    /// anything is written, where the archive states its total size.
+    #[error("{}", t!("archive.no_space", needed = size_text(.needed), free = size_text(.free)))]
+    NoSpace {
+        /// Bytes the files take once extracted.
+        needed: u64,
+        /// Bytes free on the destination drive.
+        free: u64,
+    },
+    /// An entry gave more bytes than the archive says it holds, the mark of a zip bomb (Nexus):
+    /// extracting stops there and the entry's partial file goes.
+    #[error("{}", t!("archive.larger_than_stated", name = .path.display()))]
+    LargerThanStated {
+        /// Where the entry was being written.
+        path: PathBuf,
     },
     /// A 7z entry is damaged (bad CRC, truncated stream...).
     #[error("{}", t!("archive.corrupt", error = .source))]
@@ -1159,6 +1180,12 @@ fn copy_entry(
         if n == 0 {
             break;
         }
+        // More than stated: a zip bomb's lie, or damage. Stop before writing past it.
+        if expected.is_some_and(|size| written + n as u64 > size) {
+            return Err(ArchiveError::LargerThanStated {
+                path: path.to_path_buf(),
+            });
+        }
         out.write_all(&buf[..n])
             .map_err(|source| ArchiveError::Write {
                 path: path.to_path_buf(),
@@ -1504,6 +1531,26 @@ mod tests {
         } else {
             String::from_utf8_lossy(bytes).into_owned()
         }
+    }
+
+    /// An entry that gives more than the archive states stops there and leaves no file (Nexus).
+    #[test]
+    fn an_entry_larger_than_stated_is_cut_off_and_removed() {
+        let sb = Sandbox::new("bomb");
+        let cancel = AtomicBool::new(false);
+        let progress = |_: ExtractProgress| {};
+        let target = sb.0.join("big.bin");
+        let body = vec![0u8; 1000];
+        let result = write_new_file(&target, &body[..], Some(10), &mut |_| {}, &opts(&cancel, &progress));
+        assert!(
+            matches!(result, Err(ArchiveError::LargerThanStated { .. })),
+            "{:?}",
+            result.err()
+        );
+        assert!(!target.exists(), "the partial file goes");
+        let fits = write_new_file(&target, &body[..10], Some(10), &mut |_| {}, &opts(&cancel, &progress));
+        assert!(matches!(fits, Ok(Written::Done)));
+        assert_eq!(fs::read(&target).unwrap().len(), 10);
     }
 
     fn opts<'a>(
