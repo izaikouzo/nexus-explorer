@@ -96,6 +96,10 @@ pub(crate) struct UndoEntry {
     /// When the operation was recorded: items it created that changed after this aren't
     /// recycled by its undo (Nexus, [`changed_since`]).
     done_at: std::time::SystemTime,
+    /// When the operation started (its progress clock, or `done_at` if it wasn't listed): items
+    /// an undone copy would remove that are older than this were replaced, not created
+    /// ([`replaced_before`]).
+    started_at: std::time::SystemTime,
 }
 
 const UNDO_MAX: usize = 30;
@@ -125,6 +129,7 @@ impl UndoHistory {
             redo,
             bulk_rename: None,
             done_at: std::time::SystemTime::now(),
+            started_at: std::time::SystemTime::now(),
         });
         if history.entries.len() > UNDO_MAX {
             history.entries.remove(0);
@@ -141,6 +146,26 @@ impl UndoHistory {
             entry.bulk_rename = Some(op);
         }
         id
+    }
+
+    /// Records when operation `id` started, from its job in the progress center.
+    fn set_started(cx: &mut App, id: u64, job: u64) {
+        let Some(elapsed) = crate::op_center::OpCenter::jobs(cx)
+            .iter()
+            .find(|j| j.id == job)
+            .map(|j| j.started.elapsed())
+        else {
+            return;
+        };
+        if let Some(entry) = cx
+            .global_mut::<Self>()
+            .entries
+            .iter_mut()
+            .find(|e| e.id == id)
+            && let Some(started) = entry.done_at.checked_sub(elapsed)
+        {
+            entry.started_at = started;
+        }
     }
 
     /// Whether this operation can still be undone (not undone yet, not dropped as too old).
@@ -350,12 +375,16 @@ pub(crate) struct PendingCreate {
 pub(crate) enum Announce {
     /// Moved to the Recycle Bin, with the item count.
     Recycled(usize),
+    /// An undone copy left this many items it had replaced (Nexus): removing them would take
+    /// away the name, and what they held before is gone.
+    KeptReplaced(usize),
 }
 
 impl Announce {
     pub(crate) fn text(self) -> String {
         match self {
             Self::Recycled(count) => tn!("notice.recycled", count).into_owned(),
+            Self::KeptReplaced(count) => tn!("notice.kept_replaced", count).into_owned(),
         }
     }
 }
@@ -2031,7 +2060,9 @@ impl Explorer {
                 .iter()
                 .any(crate::op_center::Job::running)
         {
-            self.notice = Some(t!("undo.busy").into_owned());
+            // An error, not a notice: notices wait behind the running operation's progress.
+            self.error = Some(t!("undo.busy").into_owned());
+            self.error_action = None;
             cx.notify();
             return;
         }
@@ -2060,15 +2091,26 @@ impl Explorer {
         self.notice = None;
         // Progress center shows "Undo <name> and N more".
         let (job, progress) = self.track_op("op.undo", undo_subject(&entry.undo), true, cx);
-        let follow = OpFollowUp { job, ..follow };
+        let mut follow = OpFollowUp { job, ..follow };
         spawn_thread("undo", move || {
+            // Items a copy replaced stay (removing them would take the name away too).
+            let mut undo = entry.undo;
+            if let Undo::Remove(paths) = &undo {
+                let (created, kept) = replaced_before(paths, entry.started_at);
+                if !kept.is_empty() {
+                    follow.announce = Some(Announce::KeptReplaced(kept.len()));
+                    undo = Undo::Remove(created);
+                }
+            }
             // Checked before anything changes: one changed item stops the whole undo.
-            let changed = match &entry.undo {
+            let changed = match &undo {
                 Undo::Remove(paths) => changed_since(paths, entry.done_at),
                 Undo::PutBack(_) => Vec::new(),
             };
-            let result = if changed.is_empty() {
-                env.undo(&entry.undo, &progress)
+            let result = if matches!(&undo, Undo::Remove(paths) if paths.is_empty()) {
+                Ok(OpOutcome::Done)
+            } else if changed.is_empty() {
+                env.undo(&undo, &progress)
             } else {
                 let names = changed.join(", ");
                 Err(ShellError::Io(std::io::Error::other(
@@ -2220,6 +2262,7 @@ impl Explorer {
             .map(|undo| UndoHistory::push(cx, verb, undo, redo, follow.redone.is_none()));
         if let (Some(job), Some(undo)) = (follow.job, undo_id) {
             crate::op_center::OpCenter::set_undo(cx, job, undo);
+            UndoHistory::set_started(cx, undo, job);
         }
         // Undone completely: Ctrl+Y can redo it.
         if let (Some(redo), Ok(OpOutcome::Done)) = (follow.redo.clone(), &result) {
@@ -2343,6 +2386,23 @@ fn local_date(time: Option<std::time::SystemTime>, offset: i64) -> String {
     format!("{y:04}-{m:02}-{d:02}")
 }
 
+/// Splits the items an undone copy would remove into those it created and those that were
+/// already there before it started at `started_at` (it replaced them: their creation time is
+/// older; Windows keeps it when a file is overwritten). Unknown times count as created.
+fn replaced_before(
+    paths: &[PathBuf],
+    started_at: std::time::SystemTime,
+) -> (Vec<PathBuf>, Vec<PathBuf>) {
+    let before = started_at
+        .checked_sub(std::time::Duration::from_secs(2))
+        .unwrap_or(started_at);
+    paths.iter().cloned().partition(|p| {
+        !std::fs::symlink_metadata(p)
+            .and_then(|m| m.created())
+            .is_ok_and(|t| t < before)
+    })
+}
+
 /// Names of the items an undo would recycle (copies, new folders and files) that changed after
 /// the operation was recorded at `done_at` (Nexus, after Luciole's rule): a file written since, or
 /// a folder with anything added, removed or written inside since (looked at up to 10,000 entries
@@ -2391,6 +2451,24 @@ fn changed_since(paths: &[PathBuf], done_at: std::time::SystemTime) -> Vec<Strin
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_undone_copy_keeps_what_it_replaced() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("old.txt");
+        std::fs::write(&file, "a").unwrap();
+        let now = std::time::SystemTime::now();
+        let later = now + std::time::Duration::from_secs(60);
+        let earlier = now - std::time::Duration::from_secs(60);
+        let gone = dir.path().join("gone.txt");
+        let paths = [file.clone(), gone.clone()];
+        assert_eq!(
+            replaced_before(&paths, later),
+            (vec![gone.clone()], vec![file.clone()]),
+            "there before the copy started: replaced"
+        );
+        assert_eq!(replaced_before(&paths, earlier), (paths.to_vec(), Vec::new()));
+    }
 
     #[test]
     fn an_undo_leaves_created_items_that_changed_since() {
