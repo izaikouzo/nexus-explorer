@@ -229,7 +229,9 @@ impl TagStore {
             if here {
                 continue;
             }
-            match v.key.and_then(|want| ops.locate(want, &v.path)) {
+            // A file sent to the Recycle Bin keeps its identity, but it's gone, not moved.
+            let found = v.key.and_then(|want| ops.locate(want, &v.path));
+            match found.filter(|now| !in_recycle_bin(now)) {
                 Some(now) => moves.push((k.clone(), now)),
                 None => lost.push(v.path.clone()),
             }
@@ -291,6 +293,12 @@ impl TagStore {
         std::fs::write(&tmp, bytes)?;
         std::fs::rename(&tmp, path)
     }
+}
+
+/// Whether `p` lies inside a Recycle Bin folder (`$Recycle.Bin` on any drive).
+fn in_recycle_bin(p: &Path) -> bool {
+    p.components()
+        .any(|c| c.as_os_str().to_string_lossy().eq_ignore_ascii_case("$recycle.bin"))
 }
 
 #[cfg(test)]
@@ -412,6 +420,20 @@ mod tests {
         assert!(!s.has(Path::new(r"C:\Work\report.docx"), 3));
         s.forget(&lost);
         assert_eq!(s.items.len(), 1);
+    }
+
+    #[test]
+    fn a_file_in_the_recycle_bin_is_lost_until_it_is_restored() {
+        let disk = Disk::default();
+        disk.add(r"E:\Work\a.txt", 9);
+        let mut s = store();
+        s.toggle(&[p(r"E:\Work\a.txt")], 2, &disk);
+        disk.mv(r"E:\Work\a.txt", r"E:\$RECYCLE.BIN\S-1-5-21-1\$RN6Y87I.txt");
+        let (moved, lost) = s.relocate(&disk);
+        assert_eq!((moved, lost), (0, vec![p(r"E:\Work\a.txt")]));
+        assert!(s.has(Path::new(r"E:\Work\a.txt"), 2), "kept under its old path");
+        disk.mv(r"E:\$RECYCLE.BIN\S-1-5-21-1\$RN6Y87I.txt", r"E:\Work\a.txt");
+        assert_eq!(s.relocate(&disk), (0, vec![]), "restored: here again");
     }
 
     #[test]
