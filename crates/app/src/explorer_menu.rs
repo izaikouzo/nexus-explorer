@@ -199,6 +199,8 @@ pub(crate) enum MenuCommand {
     FreeUpSpace,
     /// Put the targets on the shelf.
     AddToShelf,
+    /// Put tag `id` on the targets, or take it off if they all have it (Nexus).
+    ToggleTag(u32),
     /// Split view, from the pane row's "⋯": synchronized browsing on or off.
     ToggleSync,
     /// Split view, from the pane row's "⋯": compare the two folders, or stop.
@@ -265,6 +267,7 @@ const fn glyph_for(command: MenuCommand) -> Option<Icon> {
         C::ToggleSearchNetwork | C::SearchInFolder => Icon::Search,
         C::FreeUpSpace => Icon::Cloud,
         C::AddToShelf => Icon::Shelf,
+        C::ToggleTag(_) => return None,
         C::ToggleSync => Icon::Link,
         C::ToggleCompare => Icon::Compare,
         _ => return None,
@@ -341,6 +344,8 @@ pub(crate) struct MenuItem {
     /// Windows menu items: the canonical verb, which says where it comes from (a registry
     /// command's verb, a packaged app's command's `{CLSID}`; most extensions' items have none).
     verb: Option<String>,
+    /// A tag's color (0xRRGGBB), drawn as a dot, or as the check mark's color (Nexus).
+    swatch: Option<u32>,
 }
 
 #[derive(Clone)]
@@ -383,7 +388,9 @@ impl MenuEntry {
 
     const fn has_mark(&self) -> bool {
         match self {
-            Self::Item(i) => i.icon.is_some() || i.glyph.is_some() || i.checked,
+            Self::Item(i) => {
+                i.icon.is_some() || i.glyph.is_some() || i.checked || i.swatch.is_some()
+            }
             Self::Submenu { icon, glyph, .. } => icon.is_some() || glyph.is_some(),
             Self::Actions(_) | Self::Separator => false,
         }
@@ -427,6 +434,7 @@ impl MenuEntry {
                     danger: false,
                     pin,
                     verb,
+                    swatch: None,
                 })
             }
             ShellMenuEntry::Submenu {
@@ -582,6 +590,7 @@ const fn text_row(
         danger: false,
         pin: None,
         verb: None,
+        swatch: None,
     }
 }
 
@@ -1730,7 +1739,17 @@ impl Explorer {
             }
             _ => None,
         };
-        let mut entries = self.build_menu(&targets, pinned, (undo, redo), &apps, net_search);
+        // Nexus: the tags, and which of them every target has (local items only).
+        let tags = if targets.is_empty()
+            || targets.iter().any(|(p, _)| arke_core::remote::is_remote(p))
+        {
+            Vec::new()
+        } else {
+            let paths: Vec<PathBuf> = targets.iter().map(|(p, _)| p.clone()).collect();
+            crate::tags::menu_state(cx, &paths)
+        };
+        let mut entries =
+            self.build_menu(&targets, pinned, (undo, redo), &apps, net_search, &tags);
         if let Some(kept) = cloud {
             add_cloud_items(&mut entries, kept);
         }
@@ -1880,7 +1899,35 @@ impl Explorer {
         }
     }
 
-    /// Background menu "Sort by": the Sort button's choices (#179), so Icons and Columns, which
+    /// The Tags submenu (Nexus): one row per tag, in its color, checked when every target has it.
+fn tags_submenu(tags: &[(u32, String, u32, bool)]) -> MenuEntry {
+    let children = tags
+        .iter()
+        .map(|(id, name, color, all)| {
+            MenuEntry::Item(MenuItem {
+                checked: *all,
+                swatch: Some(*color),
+                ..text_row(name.clone().into(), None, MenuCommand::ToggleTag(*id), true)
+            })
+        })
+        .collect();
+    let label = t!("menu.tags");
+    let access = own_access("tags", &label, None);
+    MenuEntry::Submenu {
+        label: label.into(),
+        access,
+        enabled: true,
+        icon: None,
+        glyph: Some(Icon::Tag),
+        children,
+        shell: false,
+        lazy: None,
+        key: None,
+        pin: None,
+    }
+}
+
+/// Background menu "Sort by": the Sort button's choices (#179), so Icons and Columns, which
     /// have no headers, can be sorted from here too.
     fn sort_submenu(&self) -> MenuEntry {
         use MenuCommand as C;
@@ -1939,6 +1986,7 @@ impl Explorer {
         (undo, redo): (Option<String>, Option<String>),
         apps: &[OpenWithApp],
         net_search: Option<bool>,
+        tags: &[(u32, String, u32, bool)],
     ) -> Vec<MenuEntry> {
         use MenuCommand as C;
         if targets.is_empty() {
@@ -2215,6 +2263,10 @@ impl Explorer {
                 Some("Ctrl+Shift+F2"),
                 C::BulkRename,
             ));
+        }
+        // Nexus: tags, a check on the ones every target has.
+        if !tags.is_empty() {
+            entries.push(Self::tags_submenu(tags));
         }
         // A folder's "New folder…" is a button here too, a click away (#190); the keyboard has it
         // in "New".
@@ -2721,6 +2773,10 @@ impl Explorer {
                 }
             }
             C::AddToShelf => self.add_paths_to_shelf(targets.clone(), cx),
+            C::ToggleTag(id) => {
+                let paths: Vec<PathBuf> = targets.iter().map(|(p, _)| p.clone()).collect();
+                crate::tags::toggle(cx, &paths, id);
+            }
             C::OpenFileLocation => {
                 if let Some((path, false)) = targets.first().cloned() {
                     let shell = Arc::clone(&self.services.shell);
@@ -4205,6 +4261,7 @@ impl Explorer {
             command,
             glyph,
             pin,
+            swatch,
         }) = RowParts::of(entry)
         else {
             return div()
@@ -4217,7 +4274,7 @@ impl Explorer {
         let key = level * LEVEL_STRIDE + ix;
         let geometry = Rc::clone(&menu.geometry);
         let popups = menu.group.clone();
-        let mark = marks.then(|| row_mark(icon, glyph, checked));
+        let mark = marks.then(|| row_mark(icon, glyph, checked, swatch));
         // Chevrons point left when this level's submenu opens to the left, and in a level that
         // itself opened to the left.
         let chevron_left = menu
@@ -4344,6 +4401,8 @@ struct RowParts {
     glyph: Option<Icon>,
     /// Windows menu items: pin key (row shows a pin on the right).
     pin: Option<String>,
+    /// A tag's color (Nexus).
+    swatch: Option<u32>,
 }
 
 /// Name of the menu level the keys move in: the context menu, or the submenu open innermost.
@@ -4410,6 +4469,7 @@ impl RowParts {
                 command: Some(it.command),
                 glyph: it.glyph,
                 pin: it.pin.clone(),
+                swatch: it.swatch,
             }),
             MenuEntry::Submenu {
                 label,
@@ -4432,6 +4492,7 @@ impl RowParts {
                 command: None,
                 glyph: *glyph,
                 pin: pin.clone(),
+                swatch: None,
             }),
         }
     }
@@ -4439,7 +4500,28 @@ impl RowParts {
 
 /// Icon or check mark on the left of a row. If any row in a level has one, the whole level reserves
 /// the space.
-fn row_mark(icon: Option<MenuIcon>, glyph: Option<Icon>, checked: bool) -> gpui::Div {
+/// A tag's row (Nexus) has a dot in its color, or a check mark in its color when on.
+fn row_mark(
+    icon: Option<MenuIcon>,
+    glyph: Option<Icon>,
+    checked: bool,
+    swatch: Option<u32>,
+) -> gpui::Div {
+    if let Some(color) = swatch {
+        let color = theme::swatch(color);
+        return div()
+            .size(theme::icon())
+            .flex_none()
+            .flex()
+            .items_center()
+            .justify_center()
+            .when(checked, |d| {
+                d.child(svg().path(Icon::Check.path()).size(theme::icon()).text_color(color))
+            })
+            .when(!checked, |d| {
+                d.child(div().size(px(9.)).rounded(theme::R_FULL).bg(color))
+            });
+    }
     div()
         .size(theme::icon())
         .flex_none()
@@ -4724,6 +4806,7 @@ fn coming_row(key: &str, ix: usize) -> Option<MenuEntry> {
         danger: false,
         pin: Some(key.to_string()),
         verb: None,
+        swatch: None,
     }))
 }
 
@@ -4967,9 +5050,12 @@ mod access_tests {
 
     /// No key for these: every letter of their words was taken by something they share a menu
     /// with.
-    const NO_KEY: [(&str, &str); 7] = [
+    const NO_KEY: [(&str, &str); 9] = [
         // English: every letter of "Bulk rename" is taken by a row of the same menus.
         ("en", "bulk_rename"),
+        // English and German "Tags": every letter is taken too.
+        ("en", "tags"),
+        ("de", "tags"),
         ("es", "copy_rel"),
         ("es", "link"),
         ("es", "keep"),
@@ -4987,38 +5073,38 @@ mod access_tests {
         (
             "folder",
             "open open_tab new search_folder fav_add terminal compress move_new new_window shelf \
-         copy_path bulk_rename reveal props more new_folder cut copy rename delete copy_rel link keep \
+         copy_path bulk_rename tags reveal props more new_folder cut copy rename delete copy_rel link keep \
          free",
         ),
         (
             "folder_rm",
             "open open_tab new search_folder fav_remove terminal compress move_new new_window \
-         shelf copy_path bulk_rename reveal props more new_folder cut copy rename delete copy_rel link \
+         shelf copy_path bulk_rename tags reveal props more new_folder cut copy rename delete copy_rel link \
          keep free",
         ),
         (
             "file_archive",
-            "open compress move_new choose_app shelf copy_path bulk_rename reveal props more cut copy rename \
+            "open compress move_new choose_app shelf copy_path bulk_rename tags reveal props more cut copy rename \
          delete extract_to extract_here copy_rel link keep free",
         ),
         (
             "files_archives",
-            "open compress move_new shelf copy_path bulk_rename reveal props more cut copy rename delete \
+            "open compress move_new shelf copy_path bulk_rename tags reveal props more cut copy rename delete \
          extract_each extract_here copy_rel keep free",
         ),
         (
             "file_image",
-            "open compress move_new choose_app shelf copy_path bulk_rename reveal props more cut copy rename \
+            "open compress move_new choose_app shelf copy_path bulk_rename tags reveal props more cut copy rename \
          delete set_bg copy_rel link keep free",
         ),
         (
             "file_json",
-            "open compress move_new choose_app shelf copy_path bulk_rename reveal props more cut copy rename \
+            "open compress move_new choose_app shelf copy_path bulk_rename tags reveal props more cut copy rename \
          delete import copy_rel link keep free",
         ),
         (
             "file_lnk",
-            "open compress move_new choose_app shelf copy_path bulk_rename reveal props more cut copy rename \
+            "open compress move_new choose_app shelf copy_path bulk_rename tags reveal props more cut copy rename \
          delete file_location copy_rel link keep free",
         ),
         (
@@ -5066,7 +5152,7 @@ mod access_tests {
          shelf=menu.add_to_shelf copy_path=menu.copy_path copy_rel=menu.copy_relative_path \
          reveal=menu.reveal_in_explorer props=menu.properties more=menu.more_options \
          keep=menu.keep_on_device free=menu.free_up_space cut=menu.cut copy=menu.copy \
-         rename=menu.rename bulk_rename=menu.bulk_rename delete=menu.delete paste=menu.paste undo=menu.undo \
+         rename=menu.rename bulk_rename=menu.bulk_rename tags=menu.tags delete=menu.delete paste=menu.paste undo=menu.undo \
          undo_op=menu.undo_op redo_op=menu.redo_op refresh=menu.refresh \
          open_explorer=menu.open_in_explorer view=menu.view view_details=menu.view_details \
          view_icons=view.icons view_columns=settings.view_columns sort_by=settings.sort_by \

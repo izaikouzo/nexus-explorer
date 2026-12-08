@@ -667,11 +667,6 @@ impl Workspace {
     }
 
     #[cfg(test)]
-    pub(crate) fn custom_input_for_test(&self, ix: usize) -> Option<Entity<TextInput>> {
-        self.settings_panel.as_ref().map(|p| p.custom_inputs[ix].clone())
-    }
-
-    #[cfg(test)]
     pub(crate) fn accent_input_for_test(&self) -> Option<Entity<TextInput>> {
         self.settings_panel.as_ref().map(|p| p.accent_input.clone())
     }

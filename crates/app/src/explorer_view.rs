@@ -1194,6 +1194,7 @@ impl Explorer {
         entry: &Entry,
         rename_input: Option<(Entity<TextInput>, Option<NameError>)>,
         (in_cloud, sync): (bool, Option<arke_core::entry::CloudSync>),
+        tags: Vec<u32>,
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
         let press: NamePress =
@@ -1218,6 +1219,7 @@ impl Explorer {
                 self.compare_mark(&entry.name),
             ))
             .children(cloud_badge(ix, entry, in_cloud, sync))
+            .children(tag_dots(&tags))
     }
 
     /// A row's Name column: checkbox, tree lead, icon and name, as wide as the header's Name
@@ -1261,6 +1263,23 @@ impl Explorer {
             .as_ref()
             .map(|r| (Arc::clone(&r.name), (r.input.clone(), r.problem)));
         let columns = self.columns_active();
+        // Nexus: each visible row's tag colors (none for remote folders).
+        crate::tags::ensure(cx);
+        let tag_dir = self
+            .model
+            .as_ref()
+            .map(|m| m.path.clone())
+            .filter(|p| !arke_core::remote::is_remote(p));
+        let tag_colors: Vec<Vec<u32>> = range
+            .clone()
+            .filter_map(|ix| entries.get(ix))
+            .map(|entry| {
+                tag_dir
+                    .as_ref()
+                    .map(|dir| crate::tags::colors_of(cx, &dir.join(&*entry.name)))
+                    .unwrap_or_default()
+            })
+            .collect();
         let rows = range
             .filter_map(|ix| entries.get(ix).map(|entry| (ix, entry)))
             .enumerate()
@@ -1305,6 +1324,7 @@ impl Explorer {
                                 entry,
                                 rename_input,
                                 (in_cloud, sync.get(&entry.name).copied()),
+                                tag_colors.get(k).cloned().unwrap_or_default(),
                                 cx,
                             )),
                     )
@@ -4124,6 +4144,23 @@ pub(super) fn date_cell(
                 shell.format_time_short(t)
             }
         }))
+}
+
+/// An item's tags after its name (Nexus): a dot in each tag's color, three at most.
+fn tag_dots(colors: &[u32]) -> Option<gpui::Div> {
+    (!colors.is_empty()).then(|| {
+        div()
+            .flex_none()
+            .flex()
+            .items_center()
+            .gap(px(3.))
+            .children(
+                colors
+                    .iter()
+                    .take(3)
+                    .map(|&c| div().size(px(8.)).rounded(theme::R_FULL).bg(theme::swatch(c))),
+            )
+    })
 }
 
 /// Cloud file state after the name, like Explorer: a cloud for online-only; inside sync roots a
