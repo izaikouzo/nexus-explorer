@@ -93,6 +93,9 @@ pub(crate) struct UndoEntry {
     /// A bulk rename (Nexus): the id of its journal. Ctrl+Z gives all its items their old names
     /// back from the journal ([`arke_core::rename_history::undo`]); `undo` is then empty.
     bulk_rename: Option<String>,
+    /// When the operation was recorded: items it created that changed after this aren't
+    /// recycled by its undo (Nexus, [`changed_since`]).
+    done_at: std::time::SystemTime,
 }
 
 const UNDO_MAX: usize = 30;
@@ -121,6 +124,7 @@ impl UndoHistory {
             undo,
             redo,
             bulk_rename: None,
+            done_at: std::time::SystemTime::now(),
         });
         if history.entries.len() > UNDO_MAX {
             history.entries.remove(0);
@@ -2020,6 +2024,17 @@ impl Explorer {
     }
 
     fn undo_by_id(&mut self, id: Option<u64>, cx: &mut Context<Self>) {
+        // Not while an operation runs (Nexus, after Luciole): an undo could move items it is
+        // working on. The entry stays, so Ctrl+Z works once it ends.
+        if self.ops_running > 0
+            || crate::op_center::OpCenter::jobs(cx)
+                .iter()
+                .any(crate::op_center::Job::running)
+        {
+            self.notice = Some(t!("undo.busy").into_owned());
+            cx.notify();
+            return;
+        }
         let Some(entry) = id.and_then(|id| UndoHistory::take(cx, id)) else {
             self.notice = Some(t!("undo.nothing").into_owned());
             cx.notify();
@@ -2047,7 +2062,19 @@ impl Explorer {
         let (job, progress) = self.track_op("op.undo", undo_subject(&entry.undo), true, cx);
         let follow = OpFollowUp { job, ..follow };
         spawn_thread("undo", move || {
-            let result = env.undo(&entry.undo, &progress);
+            // Checked before anything changes: one changed item stops the whole undo.
+            let changed = match &entry.undo {
+                Undo::Remove(paths) => changed_since(paths, entry.done_at),
+                Undo::PutBack(_) => Vec::new(),
+            };
+            let result = if changed.is_empty() {
+                env.undo(&entry.undo, &progress)
+            } else {
+                let names = changed.join(", ");
+                Err(ShellError::Io(std::io::Error::other(
+                    t!("undo.changed", names = names).into_owned(),
+                )))
+            };
             let _ = tx.send(AppEvent::OpFinished {
                 verb: "op.undo",
                 result,
@@ -2316,9 +2343,75 @@ fn local_date(time: Option<std::time::SystemTime>, offset: i64) -> String {
     format!("{y:04}-{m:02}-{d:02}")
 }
 
+/// Names of the items an undo would recycle (copies, new folders and files) that changed after
+/// the operation was recorded at `done_at` (Nexus, after Luciole's rule): a file written since, or
+/// a folder with anything added, removed or written inside since (looked at up to 10,000 entries
+/// deep). Items already gone count as undone. Times within 2 seconds of `done_at` don't count
+/// (FAT keeps times to 2 seconds).
+fn changed_since(paths: &[PathBuf], done_at: std::time::SystemTime) -> Vec<String> {
+    let after = done_at + std::time::Duration::from_secs(2);
+    let newer = |m: std::io::Result<std::fs::Metadata>| {
+        m.and_then(|m| m.modified()).is_ok_and(|t| t > after)
+    };
+    let changed = |top: &Path| {
+        if newer(std::fs::symlink_metadata(top)) {
+            return true;
+        }
+        let mut budget = 10_000_usize;
+        let mut dirs = vec![top.to_path_buf()];
+        while let Some(dir) = dirs.pop() {
+            let Ok(entries) = std::fs::read_dir(&dir) else {
+                continue;
+            };
+            for entry in entries.flatten() {
+                if budget == 0 {
+                    return false;
+                }
+                budget -= 1;
+                if newer(entry.metadata()) {
+                    return true;
+                }
+                if entry.file_type().is_ok_and(|t| t.is_dir()) {
+                    dirs.push(entry.path());
+                }
+            }
+        }
+        false
+    };
+    paths
+        .iter()
+        .filter(|p| changed(p))
+        .map(|p| {
+            p.file_name()
+                .map_or_else(|| p.display().to_string(), |n| n.to_string_lossy().into_owned())
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_undo_leaves_created_items_that_changed_since() {
+        let dir = tempfile::tempdir().unwrap();
+        let p = |n: &str| dir.path().join(n);
+        std::fs::write(p("edited.txt"), "a").unwrap();
+        std::fs::write(p("same.txt"), "a").unwrap();
+        std::fs::create_dir_all(p("folder").join("sub")).unwrap();
+        std::fs::create_dir(p("empty")).unwrap();
+        let done_at = std::time::SystemTime::now();
+        let all = [p("edited.txt"), p("same.txt"), p("folder"), p("empty"), p("gone.txt")];
+        assert!(changed_since(&all, done_at).is_empty(), "nothing changed yet");
+
+        let later = done_at + std::time::Duration::from_secs(60);
+        let edited = std::fs::File::options().write(true).open(p("edited.txt")).unwrap();
+        edited.set_modified(later).unwrap();
+        let deep = p("folder").join("sub").join("new.txt");
+        std::fs::write(&deep, "b").unwrap();
+        std::fs::File::options().write(true).open(&deep).unwrap().set_modified(later).unwrap();
+        assert_eq!(changed_since(&all, done_at), ["edited.txt", "folder"]);
+    }
 
     #[test]
     fn copies_pair_with_their_sources_in_order_or_by_name() {
