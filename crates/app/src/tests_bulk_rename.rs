@@ -321,3 +321,33 @@ fn a_folder_in_a_git_repository_shows_each_items_state(cx: &mut TestAppContext) 
         "the branch is in the bar: {info:?}"
     );
 }
+
+/// Nexus M06: the command lists files with the same contents under the folder, and a click goes
+/// to one.
+#[gpui::test]
+fn files_with_the_same_contents_are_listed_and_one_is_revealed(cx: &mut TestAppContext) {
+    let names = ["a.txt", "b.txt", "c.txt"];
+    let (dir, _guard) = sandbox(&names);
+    std::fs::write(dir.join("a.txt"), "same").unwrap();
+    std::fs::write(dir.join("b.txt"), "same").unwrap();
+    let (ws, _view, cx) = open(cx, &dir, &names);
+    cx.dispatch_action(crate::explorer::ops::FindDuplicates);
+    cx.run_until_parked();
+    let d = ws
+        .update(cx, |ws, _| ws.dupes_for_test())
+        .expect("dialog open");
+    let deadline = Instant::now() + Duration::from_secs(20);
+    let groups = loop {
+        if let Some(g) = d.read_with(cx, |d, _| d.groups_for_test()) {
+            break g;
+        }
+        assert!(Instant::now() < deadline, "the search ends");
+        cx.run_until_parked();
+        std::thread::sleep(Duration::from_millis(5));
+    };
+    assert_eq!(groups.len(), 1);
+    assert_eq!(groups[0].paths, [dir.join("a.txt"), dir.join("b.txt")]);
+    d.update(cx, |d, cx| d.reveal_for_test(0, 1, cx));
+    cx.run_until_parked();
+    assert!(ws.update(cx, |ws, _| ws.dupes_for_test()).is_none(), "closed");
+}

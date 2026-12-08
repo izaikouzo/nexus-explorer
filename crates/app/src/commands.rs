@@ -315,6 +315,12 @@ pub(crate) static COMMANDS: &[Command] = &[
         crate::explorer::ops::RenameHistory
     ),
     command!(
+        files "find_duplicates",
+        EXPLORER,
+        [],
+        crate::explorer::ops::FindDuplicates
+    ),
+    command!(
         files "new_folder",
         EXPLORER,
         ["ctrl-shift-n"],

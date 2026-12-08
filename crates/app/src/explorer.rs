@@ -497,6 +497,8 @@ pub(crate) enum ExplorerEvent {
     BulkRename(crate::bulk_rename_dialog::BulkRenameAsk),
     /// The rename history (Workspace opens the dialog).
     RenameHistory,
+    /// Files with the same contents under this folder (Nexus M06; Workspace opens the dialog).
+    FindDuplicates(PathBuf),
     /// Moved to another folder (recorded in Recent).
     /// Arrived at a folder; `stepped` when the history recorded a step back to where it was.
     /// `kind` is how it got there (a history menu jump moves the timeline only once it lands).

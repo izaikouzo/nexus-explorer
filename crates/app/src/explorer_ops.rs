@@ -34,6 +34,8 @@ actions!(
         BulkRename,
         /// The rename history: bulk renames to give their old names back (Nexus).
         RenameHistory,
+        /// Files with the same contents under the folder shown (Nexus M06).
+        FindDuplicates,
         /// Tab in the rename box: commits and renames the next item.
         RenameNext,
         /// Shift+Tab in the rename box: commits and renames the previous item.
@@ -1289,6 +1291,20 @@ impl Explorer {
                 today,
             },
         ));
+    }
+
+    /// Looks for files with the same contents under the folder shown (Workspace shows them). Not
+    /// for network or remote folders: reading every file there would be slow and costly.
+    pub(super) fn find_duplicates(&mut self, _: &FindDuplicates, _: &mut Window, cx: &mut Context<Self>) {
+        let Some(path) = self.current_path().map(std::path::Path::to_path_buf) else {
+            return;
+        };
+        if arke_core::remote::is_remote(&path) || path.starts_with(r"\\") {
+            self.notice = Some(t!("dupes.not_here").into_owned());
+            cx.notify();
+            return;
+        }
+        cx.emit(super::ExplorerEvent::FindDuplicates(path));
     }
 
     /// Opens the rename history (Workspace shows it).

@@ -149,6 +149,7 @@ pub(crate) fn bind_keys(cx: &mut App) {
     crate::bulk_rename_dialog::bind_keys(cx);
     crate::rename_history_dialog::bind_keys(cx);
     crate::tag_list_dialog::bind_keys(cx);
+    crate::dupes_dialog::bind_keys(cx);
     crate::recycle_bin::bind_keys(cx);
     crate::home::bind_keys(cx);
     let ctx = Some("Workspace");
@@ -467,6 +468,8 @@ pub(crate) struct Workspace {
     bulk_rename: Option<BulkRenameSlot>,
     /// Tag list dialog (Nexus M04).
     tag_list: Option<(Entity<crate::tag_list_dialog::TagListDialog>, Subscription)>,
+    /// Files with the same contents (Nexus M06).
+    dupes: Option<(Entity<crate::dupes_dialog::DupesDialog>, Subscription)>,
     /// Rename history dialog (Nexus M04).
     rename_history: Option<(
         Entity<crate::rename_history_dialog::RenameHistoryDialog>,
@@ -744,6 +747,42 @@ impl Workspace {
         self.tag_list = None;
         self.focus_active(window, cx);
         cx.notify();
+    }
+
+    fn open_dupes(&mut self, root: PathBuf, window: &mut Window, cx: &mut Context<Self>) {
+        if self.dupes.is_some() {
+            return;
+        }
+        let dialog = cx.new(|cx| crate::dupes_dialog::DupesDialog::new(root, window, cx));
+        let events = cx.subscribe_in(&dialog, window, Self::on_dupes);
+        self.dupes = Some((dialog, events));
+        cx.notify();
+    }
+
+    fn on_dupes(
+        &mut self,
+        _: &Entity<crate::dupes_dialog::DupesDialog>,
+        event: &crate::dupes_dialog::DupesEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        use crate::dupes_dialog::DupesEvent;
+        if let DupesEvent::Reveal(path) = event
+            && let (Some(parent), Some(name)) = (path.parent(), path.file_name())
+        {
+            let (parent, name) = (parent.to_path_buf(), name.to_string_lossy().into_owned());
+            self.active_view().update(cx, |e, cx| {
+                e.navigate_selecting(parent, arke_core::NavKind::New, Some(name.into()), cx);
+            });
+        }
+        self.dupes = None;
+        self.focus_active(window, cx);
+        cx.notify();
+    }
+
+    #[cfg(test)]
+    pub(crate) fn dupes_for_test(&self) -> Option<Entity<crate::dupes_dialog::DupesDialog>> {
+        self.dupes.as_ref().map(|(dialog, _)| dialog.clone())
     }
 
     #[cfg(test)]
@@ -1084,6 +1123,7 @@ impl Workspace {
             bulk_rename: None,
             rename_history: None,
             tag_list: None,
+            dupes: None,
             workspaces: None,
             saved_shown: None,
             _saved_workspaces: saved_workspaces,
@@ -1737,6 +1777,7 @@ impl Workspace {
             ExplorerEvent::ArchivePassword(ask) => self.ask_password(source, ask, window, cx),
             ExplorerEvent::BulkRename(ask) => self.open_bulk_rename(source, ask, window, cx),
             ExplorerEvent::RenameHistory => self.open_rename_history(window, cx),
+            ExplorerEvent::FindDuplicates(path) => self.open_dupes(path.clone(), window, cx),
             ExplorerEvent::NetLogin(path) => {
                 // The pane that asked (`locate` found it at tab_ix, pane_ix) reopens the path.
                 let view = Some(source.clone());
@@ -3631,6 +3672,7 @@ impl Render for Workspace {
                     .map(|(dialog, _)| dialog.clone()),
             )
             .children(self.tag_list.as_ref().map(|(dialog, _)| dialog.clone()))
+            .children(self.dupes.as_ref().map(|(dialog, _)| dialog.clone()))
             .children(self.workspaces.as_ref().map(|(panel, _)| panel.clone()))
             .children(self.palette.as_ref().map(|(palette, _)| {
                 // Ctrl+T: clicking the backdrop closes it.

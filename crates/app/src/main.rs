@@ -69,6 +69,8 @@ mod external_pipe;
 mod folder_handler;
 mod folder_views;
 mod frame_probe;
+mod dupes;
+mod dupes_dialog;
 mod git_status;
 mod global_search;
 mod home;
