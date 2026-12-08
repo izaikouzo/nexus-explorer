@@ -473,6 +473,8 @@ impl JobEnv {
         } else {
             None
         };
+        // Written down while it runs: if Nexus ends partway, the next start says so (Nexus).
+        let _journal = op.listed().then(|| crate::op_journal::begin(op)).flatten();
         let (mut result, undo) = self.shell.file_op_tracked(op, self.owner, progress);
         if self.verify
             && !remote

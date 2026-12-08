@@ -83,6 +83,7 @@ mod motion;
 mod net_dialog;
 mod onboarding;
 mod op_center;
+mod op_journal;
 mod op_queue;
 mod palette;
 mod paths;
@@ -658,6 +659,10 @@ fn app_main(mut args: Args) {
         let api_queue = start_api(cx, &services);
         if bench.is_none() {
             follow_drive_removals(cx, Arc::clone(&services.remotes));
+        }
+        // Copies, moves and deletes a Nexus that ended partway left half done (Nexus).
+        if bench.is_none() {
+            op_journal::report_leftovers(cx);
         }
         if resident && bench.is_none() {
             install_tray(cx, &services, &store);

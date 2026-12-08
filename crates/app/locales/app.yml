@@ -6222,6 +6222,14 @@ undo.unsupported:
   es: Deshacer no está disponible aquí
   pt-BR: Desfazer não está disponível aqui
   ja: ここでは元に戻せません
+ops.interrupted:
+  en: "Stopped partway because Nexus ended. Part of it may be done; Retry runs it again"
+  zh-TW: "因 Nexus 結束而中途停止。可能已完成一部分；按「重試」可再次執行"
+  zh-CN: "因 Nexus 退出而中途停止。可能已完成一部分；点“重试”可再次执行"
+  de: "Unterbrochen, weil Nexus beendet wurde. Ein Teil ist vielleicht erledigt; Wiederholen führt es erneut aus"
+  es: "Se detuvo a medias porque Nexus se cerró. Puede que una parte esté hecha; Reintentar lo vuelve a ejecutar"
+  pt-BR: "Parou no meio porque o Nexus foi encerrado. Parte pode ter sido feita; Tentar novamente executa de novo"
+  ja: "Nexus が途中で終了したため止まりました。一部だけ済んでいることがあります。「再試行」でもう一度実行します"
 op.undo:
   en: Undo
   zh-TW: 復原
