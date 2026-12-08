@@ -267,10 +267,13 @@ impl SortSpec {
         next
     }
 
-    /// Whether folders form their own block (everything but "folders and files together").
+    /// Whether folders form their own block: not with "folders and files together", and not by
+    /// Size (Nexus): sorted by size, folders and files go together, so the biggest items come
+    /// first whatever they are, as disk usage tools do. "Always first" keeps folders on top by
+    /// Size too.
     #[must_use]
     pub const fn folders_apart(&self) -> bool {
-        !self.mixed
+        !self.mixed && (self.always_first || !matches!(self.column, SortColumn::Size))
     }
 
     /// Whether the folder block comes before the files: always with [`Self::always_first`];
@@ -831,10 +834,21 @@ mod tests {
     fn folders_lead_by_mode_and_direction() {
         let d = Entry::new("zzz", EntryKind::Dir, 0, None, 0);
         let f = Entry::new("aaa", EntryKind::File, 5, None, 0);
+        // By Size (Nexus) they go among the files, unless they always lead.
+        assert!(!SortSpec::by(SortColumn::Size, false, false).folders_apart());
+        assert_eq!(
+            SortSpec::by(SortColumn::Size, false, false).compare(&d, &f),
+            Ordering::Greater,
+            "0 bytes after 5 going down"
+        );
+        assert_eq!(
+            SortSpec::by(SortColumn::Size, true, false).compare(&d, &f),
+            Ordering::Less,
+            "0 bytes before 5 going up"
+        );
         for column in [
             SortColumn::Name,
             SortColumn::Modified,
-            SortColumn::Size,
             SortColumn::Created,
             SortColumn::Extension,
             SortColumn::Attributes,
@@ -1139,14 +1153,14 @@ mod tests {
                 .collect()
         };
         let mut spec = SortSpec::by(SortColumn::Size, false, false);
-        // Descending: folders trail (the uncomputed one, c, counts as 0).
-        assert_eq!(names(spec), ["f", "b", "a", "c"]);
-        // Always first: they lead descending too.
+        // By Size folders and files go together (Nexus); the uncomputed folder, c, counts as 0.
+        assert_eq!(names(spec), ["b", "f", "a", "c"]);
+        // Always first: folders lead.
         spec.always_first = true;
         assert_eq!(names(spec), ["b", "a", "c", "f"]);
         spec.always_first = false;
         spec.ascending = true;
-        assert_eq!(names(spec), ["c", "a", "b", "f"]);
+        assert_eq!(names(spec), ["c", "a", "f", "b"]);
         // Mixed: folders and files compared together.
         spec.mixed = true;
         assert_eq!(names(spec), ["c", "a", "f", "b"]);
@@ -1235,7 +1249,8 @@ mod tests {
         v.push(Entry::new("zz", EntryKind::Dir, 0, None, 0));
         spec.sort(&mut v);
         assert_eq!(v[0].name.as_ref(), "zz");
-        // By Size descending they trail, unless they always lead.
+        // By Size descending the empty folder goes last among the files, unless folders always
+        // lead.
         let by_size =
             SortSpec::by(SortColumn::Size, false, false).shift_toggled(SortColumn::Modified);
         by_size.sort(&mut v);

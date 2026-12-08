@@ -4919,11 +4919,11 @@ fn sorting_by_size_uses_folder_sizes(cx: &mut TestAppContext) {
         Some("c-mid")
     );
 
-    // Largest first: folders trail a descending sort, like File Explorer.
+    // Largest first, folders and files together (Nexus).
     let mut spec = SortSpec::by(SortColumn::Size, false, false);
     view.update(cx, |v, cx| v.set_sort(spec, cx));
     wait_until(cx, &view, "sort by size", |v| {
-        names(v) == ["f.bin", "b-big", "c-mid", "a-small"]
+        names(v) == ["b-big", "f.bin", "c-mid", "a-small"]
     });
     assert_eq!(
         view.update(cx, |v, _| selected_name(v)).as_deref(),
@@ -4938,13 +4938,13 @@ fn sorting_by_size_uses_folder_sizes(cx: &mut TestAppContext) {
     });
     spec.always_first = false;
     view.update(cx, |v, cx| v.set_sort(spec, cx));
-    wait_until(cx, &view, "folders before files again", |v| {
-        names(v) == ["f.bin", "b-big", "c-mid", "a-small"]
+    wait_until(cx, &view, "together again", |v| {
+        names(v) == ["b-big", "f.bin", "c-mid", "a-small"]
     });
     spec.ascending = true;
     view.update(cx, |v, cx| v.set_sort(spec, cx));
     wait_until(cx, &view, "smallest first", |v| {
-        names(v) == ["a-small", "c-mid", "b-big", "f.bin"]
+        names(v) == ["a-small", "c-mid", "f.bin", "b-big"]
     });
     // Mixed: folders and files compared by size together.
     spec.mixed = true;
@@ -4954,8 +4954,8 @@ fn sorting_by_size_uses_folder_sizes(cx: &mut TestAppContext) {
     });
     spec.mixed = false;
     view.update(cx, |v, cx| v.set_sort(spec, cx));
-    wait_until(cx, &view, "not mixed", |v| {
-        names(v) == ["a-small", "c-mid", "b-big", "f.bin"]
+    wait_until(cx, &view, "not mixed: by Size still together", |v| {
+        names(v) == ["a-small", "c-mid", "f.bin", "b-big"]
     });
 
     // List changed (one more folder): others stay sorted by size; the new one counts as 0 until
@@ -4972,7 +4972,7 @@ fn sorting_by_size_uses_folder_sizes(cx: &mut TestAppContext) {
         cx,
         &view,
         "still sorted by size after a folder is added",
-        |v| names(v) == ["d-new", "a-small", "c-mid", "b-big", "f.bin"],
+        |v| names(v) == ["d-new", "a-small", "c-mid", "f.bin", "b-big"],
     );
     // The new folder gets computed on its own, without F5.
     wait_until(cx, &view, "new folder computed", |v| {
@@ -5007,7 +5007,7 @@ fn sorting_by_size_uses_folder_sizes(cx: &mut TestAppContext) {
             }
             && all_sized(v)
             // a-small just grew by 5000 bytes, so it sorts last.
-            && names(v) == ["d-new", "c-mid", "b-big", "a-small", "f.bin"]
+            && names(v) == ["d-new", "c-mid", "f.bin", "b-big", "a-small"]
     });
 }
 
@@ -5060,8 +5060,16 @@ fn size_order_follows_the_folder_being_shown(cx: &mut TestAppContext) {
         v.navigate(many.to_path_buf(), NavKind::New, cx);
     });
     wait_until(cx, &view, "large list", loaded(r"C:\many"));
+    // By Size folders sort among the files (Nexus): the small one comes before the large one.
     wait_until(cx, &view, "large list sorted by size", |v| {
-        names(v)[..2] == ["zz-small", "zz-large"]
+        let names = names(v);
+        let at = |n: &str| names.iter().position(|m| m == n);
+        matches!((at("zz-small"), at("zz-large")), (Some(s), Some(l)) if s < l)
+            && v.folder_size("zz-large")
+                == FolderSize::Known {
+                    bytes: 9,
+                    fresh: true,
+                }
     });
 }
 
