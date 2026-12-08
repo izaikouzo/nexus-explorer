@@ -218,9 +218,16 @@ impl TagStore {
     /// on a file system without stable IDs). An item whose path now holds another file is
     /// looked for the same way.
     pub fn relocate(&mut self, ops: &dyn RenameOps) -> (usize, Vec<PathBuf>) {
+        let (moves, lost) = self.find_moved(ops);
+        (self.apply_moved(&moves), lost)
+    }
+
+    /// The looking-up half of [`Self::relocate`], which only reads the store, so it can run on a
+    /// copy away from the UI: each moved item as (old path, new path), and the paths not found.
+    pub fn find_moved(&self, ops: &dyn RenameOps) -> (Vec<(PathBuf, PathBuf)>, Vec<PathBuf>) {
         let mut moves = Vec::new();
         let mut lost = Vec::new();
-        for (k, v) in &self.items {
+        for v in self.items.values() {
             let here = ops.exists(&v.path)
                 && match v.key {
                     Some(want) => ops.key(&v.path).is_none_or(|now| now == want),
@@ -232,14 +239,21 @@ impl TagStore {
             // A file sent to the Recycle Bin keeps its identity, but it's gone, not moved.
             let found = v.key.and_then(|want| ops.locate(want, &v.path));
             match found.filter(|now| !in_recycle_bin(now)) {
-                Some(now) => moves.push((k.clone(), now)),
+                Some(now) => moves.push((v.path.clone(), now)),
                 None => lost.push(v.path.clone()),
             }
         }
-        let moved = moves.len();
-        for (k, now) in moves {
-            if let Some(mut v) = self.items.remove(&k) {
-                v.path = now;
+        (moves, lost)
+    }
+
+    /// The changing half of [`Self::relocate`]: moves the tags of each (old path, new path) found
+    /// by [`Self::find_moved`]. Items no longer in the store are skipped. Returns how many moved.
+    pub fn apply_moved(&mut self, moves: &[(PathBuf, PathBuf)]) -> usize {
+        let mut moved = 0;
+        for (from, now) in moves {
+            if let Some(mut v) = self.items.remove(&key(from)) {
+                moved += 1;
+                v.path.clone_from(now);
                 let to = key(&v.path);
                 // Two items can't share a path: keep both sets of tags on it.
                 match self.items.get_mut(&to) {
@@ -256,7 +270,7 @@ impl TagStore {
                 }
             }
         }
-        (moved, lost)
+        moved
     }
 
     /// Takes all tags off the items at `paths` (e.g. ones that are gone for good).
@@ -434,6 +448,24 @@ mod tests {
         assert!(s.has(Path::new(r"E:\Work\a.txt"), 2), "kept under its old path");
         disk.mv(r"E:\$RECYCLE.BIN\S-1-5-21-1\$RN6Y87I.txt", r"E:\Work\a.txt");
         assert_eq!(s.relocate(&disk), (0, vec![]), "restored: here again");
+    }
+
+    #[test]
+    fn moves_found_on_a_copy_apply_to_the_store_as_it_is_now() {
+        let disk = Disk::default();
+        disk.add(r"C:\a.txt", 1);
+        disk.add(r"C:\b.txt", 2);
+        let mut s = store();
+        s.toggle(&[p(r"C:\a.txt"), p(r"C:\b.txt")], 1, &disk);
+        disk.mv(r"C:\a.txt", r"C:\Sub\a.txt");
+        disk.mv(r"C:\b.txt", r"C:\Sub\b.txt");
+        let (moves, lost) = s.clone().find_moved(&disk);
+        assert_eq!(moves.len(), 2);
+        assert!(lost.is_empty());
+        s.toggle(&[p(r"C:\b.txt")], 1, &disk);
+        assert_eq!(s.apply_moved(&moves), 1, "b.txt lost its tag meanwhile: skipped");
+        assert!(s.has(Path::new(r"C:\Sub\a.txt"), 1));
+        assert!(!s.has(Path::new(r"C:\Sub\b.txt"), 1));
     }
 
     #[test]

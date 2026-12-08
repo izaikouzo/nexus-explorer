@@ -236,6 +236,7 @@ impl RenameHistoryDialog {
 
     fn undo_done(&mut self, result: std::io::Result<Vec<UndoResult>>, cx: &mut Context<Self>) {
         self.busy = false;
+        crate::tags::follow(cx);
         self.refused.clear();
         match result {
             Err(e) => {

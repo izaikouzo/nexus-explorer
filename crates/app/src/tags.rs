@@ -11,6 +11,10 @@ use rust_i18n::t;
 /// The tags, loaded on first use.
 pub(crate) struct Tags {
     pub(crate) store: TagStore,
+    /// A [`follow`] is looking for moved items on a background thread.
+    following: bool,
+    /// Another operation finished while it was: look again once it's done.
+    again: bool,
 }
 
 impl Global for Tags {}
@@ -51,7 +55,11 @@ pub(crate) fn ensure(cx: &mut App) {
         }
         _ => defaults(),
     };
-    cx.set_global(Tags { store });
+    cx.set_global(Tags {
+        store,
+        following: false,
+        again: false,
+    });
 }
 
 /// The colors (0xRRGGBB) of the tags on `path`; none before the tags are loaded.
@@ -109,6 +117,45 @@ pub(crate) fn relocate(cx: &mut App) -> Vec<PathBuf> {
         cx.refresh_windows();
     }
     lost
+}
+
+/// After a file operation in the app (rename, move, delete, undo): finds the tagged items it moved,
+/// a folder's contents included, by their identity on a background thread (a share can be slow to
+/// answer), then moves their tags and saves. Deleted items keep their tags until the tag list's
+/// "forget" (they may come back from the Recycle Bin). Nothing to do before any tag is set.
+pub(crate) fn follow(cx: &mut App) {
+    let Some(tags) = cx.try_global::<Tags>() else {
+        return;
+    };
+    if tags.store.items.is_empty() {
+        return;
+    }
+    if tags.following {
+        cx.global_mut::<Tags>().again = true;
+        return;
+    }
+    let copy = tags.store.clone();
+    cx.global_mut::<Tags>().following = true;
+    let (tx, rx) = flume::bounded(1);
+    crate::explorer::spawn_thread("tags-follow", move || {
+        let _ = tx.send(copy.find_moved(&RealOps).0);
+    });
+    cx.spawn(async move |cx| {
+        let moves = rx.recv_async().await.unwrap_or_default();
+        cx.update(|cx| {
+            let tags = cx.global_mut::<Tags>();
+            tags.following = false;
+            let again = std::mem::take(&mut tags.again);
+            if tags.store.apply_moved(&moves) > 0 {
+                save(cx);
+                cx.refresh_windows();
+            }
+            if again {
+                follow(cx);
+            }
+        });
+    })
+    .detach();
 }
 
 /// Takes every tag off the items at `paths`, then saves.

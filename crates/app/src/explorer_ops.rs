@@ -132,6 +132,7 @@ impl UndoHistory {
     /// it can't be redone with Ctrl+Y; the rename history can (undoing the undo renames again).
     pub(crate) fn push_bulk_rename(cx: &mut App, op: String) -> u64 {
         let id = Self::push(cx, "op.bulk_rename", Undo::Remove(Vec::new()), None, true);
+        crate::tags::follow(cx);
         if let Some(entry) = cx.global_mut::<Self>().entries.last_mut() {
             entry.bulk_rename = Some(op);
         }
@@ -1375,6 +1376,7 @@ impl Explorer {
         result: std::io::Result<Vec<arke_core::rename_history::UndoResult>>,
         cx: &mut Context<Self>,
     ) {
+        crate::tags::follow(cx);
         match result {
             Err(e) => {
                 self.error =
@@ -2171,6 +2173,8 @@ impl Explorer {
         self.refresh_disk_space();
         // Shelf items may have been moved or deleted.
         self.recheck_shelf(cx);
+        // Tagged items may have been renamed or moved (Nexus).
+        crate::tags::follow(cx);
         if let Some(id) = follow.job {
             if let Some(subject) = follow.subject.clone() {
                 crate::op_center::OpCenter::set_subject(cx, id, subject);

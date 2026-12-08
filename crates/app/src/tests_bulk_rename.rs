@@ -246,3 +246,39 @@ fn tag_list_shows_tagged_items_and_reveals_one(cx: &mut TestAppContext) {
     let here = view.update(cx, |v, _| v.model.as_ref().map(|m| m.path.clone()));
     assert_eq!(here.as_deref(), Some(dir.as_path()), "in the item's folder");
 }
+
+#[gpui::test]
+fn a_tag_follows_its_file_through_a_rename_in_the_app(cx: &mut TestAppContext) {
+    let names = ["a.txt", "b.txt"];
+    let (dir, _guard) = sandbox(&names);
+    let (ws, _view, cx) = open(cx, &dir, &names);
+    let red = cx.update(|_, cx| {
+        let red = crate::tags::menu_state(cx, &[])[0].0;
+        crate::tags::toggle(cx, &[dir.join("a.txt")], red);
+        red
+    });
+    let color = cx.update(|_, cx| crate::tags::colors_of(cx, &dir.join("a.txt")));
+    assert_eq!(color.len(), 1, "tagged {red}");
+
+    // a.txt selected, then renamed to z.txt with the bulk rename.
+    cx.simulate_keystrokes("down ctrl-shift-f2");
+    cx.run_until_parked();
+    let d = dialog(&ws, cx).expect("dialog open");
+    d.update(cx, |d, cx| {
+        d.type_for_test("find", "a", cx);
+        d.type_for_test("replace", "z", cx);
+    });
+    d.update(cx, |d, cx| d.apply_for_test(cx));
+    let deadline = Instant::now() + Duration::from_secs(20);
+    while cx.update(|_, cx| crate::tags::colors_of(cx, &dir.join("z.txt")).is_empty()) {
+        cx.run_until_parked();
+        assert!(Instant::now() < deadline, "the tag moves to z.txt");
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    assert!(dir.join("z.txt").exists());
+    assert_eq!(cx.update(|_, cx| crate::tags::colors_of(cx, &dir.join("z.txt"))), color);
+    assert!(
+        cx.update(|_, cx| crate::tags::colors_of(cx, &dir.join("a.txt"))).is_empty(),
+        "not left on the old name"
+    );
+}
