@@ -101,6 +101,7 @@ mod redirection_guard;
 mod remote_shell;
 mod resident;
 mod saved_workspaces;
+mod scripts;
 mod scrollbar;
 mod search_history;
 mod session;

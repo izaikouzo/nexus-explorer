@@ -321,6 +321,12 @@ pub(crate) static COMMANDS: &[Command] = &[
         crate::explorer::ops::FindDuplicates
     ),
     command!(
+        files "open_scripts_folder",
+        EXPLORER,
+        [],
+        crate::explorer::ops::OpenScriptsFolder
+    ),
+    command!(
         files "new_folder",
         EXPLORER,
         ["ctrl-shift-n"],

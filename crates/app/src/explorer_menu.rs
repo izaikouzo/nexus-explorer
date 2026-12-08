@@ -201,6 +201,10 @@ pub(crate) enum MenuCommand {
     AddToShelf,
     /// Put tag `id` on the targets, or take it off if they all have it (Nexus).
     ToggleTag(u32),
+    /// Run user script number `ix` of [`crate::scripts::list`] on the targets (Nexus M06).
+    RunScript(u32),
+    /// Show the user scripts folder (Nexus M06).
+    OpenScripts,
     /// Split view, from the pane row's "⋯": synchronized browsing on or off.
     ToggleSync,
     /// Split view, from the pane row's "⋯": compare the two folders, or stop.
@@ -267,7 +271,7 @@ const fn glyph_for(command: MenuCommand) -> Option<Icon> {
         C::ToggleSearchNetwork | C::SearchInFolder => Icon::Search,
         C::FreeUpSpace => Icon::Cloud,
         C::AddToShelf => Icon::Shelf,
-        C::ToggleTag(_) => return None,
+        C::ToggleTag(_) | C::RunScript(_) => return None,
         C::ToggleSync => Icon::Link,
         C::ToggleCompare => Icon::Compare,
         _ => return None,
@@ -1775,6 +1779,17 @@ impl Explorer {
         };
         let mut entries =
             self.build_menu(&targets, pinned, (undo, redo), &apps, net_search, &tags);
+        // Nexus M06: the user's scripts, for local items.
+        if !targets.is_empty() && !targets.iter().any(|(p, _)| arke_core::remote::is_remote(p)) {
+            let scripts = crate::scripts::list();
+            if !scripts.is_empty() {
+                let at = entries
+                    .iter()
+                    .position(|e| matches!(e, MenuEntry::Submenu { glyph: Some(Icon::Tag), .. }))
+                    .map_or(entries.len(), |i| i + 1);
+                entries.insert(at, Self::scripts_submenu(&scripts));
+            }
+        }
         if let Some(kept) = cloud {
             add_cloud_items(&mut entries, kept);
         }
@@ -1924,6 +1939,42 @@ impl Explorer {
         }
     }
 
+    /// The Scripts submenu (Nexus M06): one row per user script, then the scripts folder. No
+    /// access key: the rows are the user's own names.
+    fn scripts_submenu(scripts: &[crate::scripts::Script]) -> MenuEntry {
+        let mut children: Vec<MenuEntry> = scripts
+            .iter()
+            .enumerate()
+            .map(|(ix, s)| {
+                MenuEntry::Item(text_row(
+                    s.name.clone().into(),
+                    None,
+                    MenuCommand::RunScript(u32::try_from(ix).unwrap_or(u32::MAX)),
+                    true,
+                ))
+            })
+            .collect();
+        children.push(MenuEntry::Separator);
+        children.push(MenuEntry::Item(text_row(
+            t!("menu.open_scripts").into_owned().into(),
+            None,
+            MenuCommand::OpenScripts,
+            true,
+        )));
+        MenuEntry::Submenu {
+            label: t!("menu.scripts").into_owned().into(),
+            access: None,
+            enabled: true,
+            icon: None,
+            glyph: Some(Icon::FtCode),
+            children,
+            shell: false,
+            lazy: None,
+            key: None,
+            pin: None,
+        }
+    }
+
     /// The Tags submenu (Nexus): one row per tag, in its color, checked when every target has it.
 fn tags_submenu(tags: &[(u32, String, u32, bool)]) -> MenuEntry {
     let children = tags
@@ -1952,7 +2003,51 @@ fn tags_submenu(tags: &[(u32, String, u32, bool)]) -> MenuEntry {
     }
 }
 
-/// Background menu "Sort by": the Sort button's choices (#179), so Icons and Columns, which
+/// Runs user script `ix` on the targets (the folder shown with none), in the folder shown
+    /// (Nexus M06).
+    fn run_script(&mut self, ix: usize, targets: &[(PathBuf, bool)], cx: &mut Context<Self>) {
+        let Some(script) = crate::scripts::list().into_iter().nth(ix) else {
+            return;
+        };
+        let Some(cwd) = self.current_path().map(Path::to_path_buf) else {
+            return;
+        };
+        let paths: Vec<PathBuf> = if targets.is_empty() {
+            vec![cwd.clone()]
+        } else {
+            targets.iter().map(|(p, _)| p.clone()).collect()
+        };
+        let name = script.name.clone();
+        match crate::scripts::run(&script.path, &paths, &cwd) {
+            Ok(()) => self.notice = Some(t!("scripts.started", name = name).into_owned()),
+            Err(crate::scripts::RunError::Blocked) => {
+                self.error = Some(t!("scripts.blocked", name = name).into_owned());
+                self.error_action = None;
+            }
+            Err(crate::scripts::RunError::NotInFolder) => {
+                self.error = Some(t!("scripts.not_in_folder", name = name).into_owned());
+                self.error_action = None;
+            }
+            Err(crate::scripts::RunError::Start(e)) => {
+                self.error = Some(t!("scripts.failed", name = name, error = e.to_string()).into_owned());
+                self.error_action = None;
+            }
+        }
+        cx.notify();
+    }
+
+    /// Shows the user scripts folder, made if it isn't there yet (Nexus M06).
+    pub(crate) fn open_scripts_folder(&mut self, cx: &mut Context<Self>) {
+        let Some(dir) = crate::scripts::dir() else {
+            return;
+        };
+        if let Err(e) = std::fs::create_dir_all(&dir) {
+            log::warn!("scripts folder {}: {e}", dir.display());
+        }
+        self.navigate(dir, arke_core::NavKind::New, cx);
+    }
+
+    /// Background menu "Sort by": the Sort button's choices (#179), so Icons and Columns, which
     /// have no headers, can be sorted from here too.
     fn sort_submenu(&self) -> MenuEntry {
         use MenuCommand as C;
@@ -2772,6 +2867,8 @@ fn tags_submenu(tags: &[(u32, String, u32, bool)]) -> MenuEntry {
                     });
                 }
             }
+            C::RunScript(ix) => self.run_script(ix as usize, &targets, cx),
+            C::OpenScripts => self.open_scripts_folder(cx),
             C::Properties => {
                 let mut targets = targets;
                 // The background menu: the folder shown.

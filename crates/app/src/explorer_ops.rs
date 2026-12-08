@@ -36,6 +36,8 @@ actions!(
         RenameHistory,
         /// Files with the same contents under the folder shown (Nexus M06).
         FindDuplicates,
+        /// Shows the user scripts folder (Nexus M06).
+        OpenScriptsFolder,
         /// Tab in the rename box: commits and renames the next item.
         RenameNext,
         /// Shift+Tab in the rename box: commits and renames the previous item.
@@ -1305,6 +1307,11 @@ impl Explorer {
             return;
         }
         cx.emit(super::ExplorerEvent::FindDuplicates(path));
+    }
+
+    /// Shows the user scripts folder (Nexus M06).
+    pub(super) fn open_scripts(&mut self, _: &OpenScriptsFolder, _: &mut Window, cx: &mut Context<Self>) {
+        self.open_scripts_folder(cx);
     }
 
     /// Opens the rename history (Workspace shows it).

@@ -3895,6 +3895,7 @@ impl Explorer {
             .on_action(cx.listener(Self::bulk_rename))
             .on_action(cx.listener(Self::rename_history))
             .on_action(cx.listener(Self::find_duplicates))
+            .on_action(cx.listener(Self::open_scripts))
             .on_action(cx.listener(Self::rename_next))
             .on_action(cx.listener(Self::rename_prev))
             .on_action(cx.listener(Self::new_folder))
