@@ -235,13 +235,16 @@ impl GlobalSearch {
             || scope.1 != self.excluded
         {
             self.skip_build_dirs = skip;
-            (self.skipped_drives, self.excluded) = scope;
+            let previously_excluded = std::mem::replace(&mut self.excluded, scope.1);
+            self.skipped_drives = scope.0;
             self.net.clear();
             if self.enabled {
-                self.service = None;
+                // The service before saves what it saw since its last save, and the new one
+                // starts from that: only what the change brings in is walked (M08).
+                let before = self.service.take().map(|old| (old, previously_excluded));
                 self.worker = None;
                 self.status = IndexStatus::default();
-                self.start(cx);
+                self.start(before, cx);
             }
         }
         self.sync_net(&want_net, cx);
@@ -254,12 +257,18 @@ impl GlobalSearch {
         self.worker = None;
         self.status = IndexStatus::default();
         if want {
-            self.start(cx);
+            self.start(None, cx);
         }
         cx.notify();
     }
 
-    fn start(&mut self, cx: &mut Context<Self>) {
+    /// Starts the local drives' service. `before`: the service of the scope before it changed,
+    /// and the exclusions it had ([`IndexOptions::previously_excluded`]).
+    fn start(
+        &mut self,
+        before: Option<(Arc<IndexService>, Vec<PathBuf>)>,
+        cx: &mut Context<Self>,
+    ) {
         let fs = Arc::clone(&self.fs);
         let shell = Arc::clone(&self.shell);
         let roots = self.roots.clone();
@@ -283,7 +292,7 @@ impl GlobalSearch {
             };
             let roots = without_skipped(roots, &skipped_drives);
             log::info!("global search index roots: {roots:?}");
-            let options = local_index_options(
+            let mut options = local_index_options(
                 roots,
                 cache,
                 installed.then(|| {
@@ -293,6 +302,13 @@ impl GlobalSearch {
                 skip_build_dirs,
                 excluded,
             );
+            // Saved with every change it saw, the index before can stand in for a walk of what
+            // the change leaves as it was. Dropped here: it stops before the new one watches.
+            options.previously_excluded = before.and_then(|(old, excluded)| {
+                let saved = old.save_changes();
+                drop(old);
+                saved.then_some(excluded)
+            });
             let service = IndexService::start(fs, options, move || {
                 let _ = changed_tx.send(());
             });
@@ -406,6 +422,7 @@ impl GlobalSearch {
                 passive: !online,
                 excluded: Vec::new(),
                 max_items: Some(NET_MAX_ITEMS),
+                previously_excluded: None,
                 // After the first walk, folders whose contents can't have changed aren't listed again.
                 incremental: true,
             };
@@ -658,7 +675,7 @@ impl GlobalSearch {
                     this.service = None;
                     this.worker = None;
                     this.status = IndexStatus::default();
-                    this.start(cx);
+                    this.start(None, cx);
                 }
                 cx.notify();
             });
@@ -739,6 +756,7 @@ pub(crate) fn local_index_options(
         passive: false,
         excluded,
         max_items: None,
+        previously_excluded: None,
         // Nexus: catch up at startup on changes made while closed or while global search was off
         // (local drives have no change journal without nexus-indexd). Only folders that may have
         // changed are listed again; a full walk still happens at least weekly.

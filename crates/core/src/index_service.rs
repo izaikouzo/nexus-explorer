@@ -187,6 +187,11 @@ pub struct IndexOptions {
     /// Rewalks list again only the folders that may have changed since the last one (see
     /// [`Index::refresh`]); network locations, where every listing is a round trip.
     pub incremental: bool,
+    /// `Some` when the roots or the exclusions just changed while running and the service before
+    /// saved its index ([`IndexService::save_changes`]): the exclusions before. That index, built
+    /// with them, is the start of the first build, which lists only what the change brings in
+    /// ([`Index::rescope`]).
+    pub previously_excluded: Option<Vec<PathBuf>>,
 }
 
 impl IndexOptions {
@@ -295,6 +300,10 @@ struct Shared {
     checkpoint_bytes: std::sync::atomic::AtomicU64,
     /// Why there is no usable saved index (set by `load_cache`).
     no_index: Mutex<Rebuild>,
+    /// A saved index of the scope before it changed, which the first build starts from
+    /// ([`Index::rescope`]), and the folders it was built excluding that are entered now. Not
+    /// searched: it may hold what is excluded now.
+    rescope_base: Mutex<Option<(Index, Vec<PathBuf>)>>,
     /// Reason of a rebuild waiting for resources ([`IndexOptions::can_build`]).
     deferred_reason: Mutex<Option<Rebuild>>,
     /// A rebuild asked for while one was running, or held back on purpose (journal gaps coming
@@ -427,6 +436,7 @@ impl IndexService {
             checkpoint_writes: std::sync::atomic::AtomicU64::new(0),
             checkpoint_bytes: std::sync::atomic::AtomicU64::new(0),
             no_index: Mutex::new(Rebuild::NoIndex),
+            rescope_base: Mutex::new(None),
             deferred_reason: Mutex::new(None),
             scheduled: Mutex::new(None),
             gap_rebuilds: Mutex::new(Vec::new()),
@@ -902,6 +912,26 @@ impl IndexService {
         self.shared.request_build(Rebuild::Requested);
     }
 
+    /// Folds the changes seen since the index was last saved into the saved file, so that a
+    /// service started next from it, after the roots or the exclusions changed
+    /// ([`IndexOptions::previously_excluded`]), misses nothing. Blocks while it merges (seconds
+    /// for a large index). `false` when the saved index isn't current: none yet, a walk or a
+    /// merge running, or not saved at all.
+    pub fn save_changes(&self) -> bool {
+        let shared = &self.shared;
+        if shared.opts.cache.is_none()
+            || shared.index.read().is_none()
+            || shared.building.load(Ordering::Acquire)
+            || shared.merging.load(Ordering::Acquire)
+        {
+            return false;
+        }
+        if shared.overlay.lock().is_empty() {
+            return true;
+        }
+        shared.merge()
+    }
+
     /// Times the recorded changes were folded into the index instead of a rebuild.
     pub fn merges(&self) -> u64 {
         self.shared.merges.load(Ordering::Relaxed)
@@ -1053,6 +1083,9 @@ impl Shared {
         }
         let Some((index, from)) = best else {
             *self.no_index.lock() = missing;
+            if missing == Rebuild::SettingsChanged {
+                self.load_rescope_base(path);
+            }
             return;
         };
         log::info!("loaded index: {} items ({})", index.len(), from.display());
@@ -1066,6 +1099,64 @@ impl Shared {
             .ok()
             .and_then(|s| s.trim().parse().ok());
         self.set_index(index);
+    }
+
+    /// After the roots or the exclusions changed while running (a drive added or skipped, a
+    /// folder excluded or included again): keeps the saved index of the scope before for the
+    /// first build to start from ([`Index::rescope`]). Only one built with the exclusions before
+    /// ([`IndexOptions::previously_excluded`]) and the same build-folder setting, without an item
+    /// limit, and walked in full within [`FULL_WALK_EVERY`].
+    fn load_rescope_base(&self, path: &Path) {
+        let Some(previously) = &self.opts.previously_excluded else {
+            return;
+        };
+        if self.opts.max_items.is_some() || self.opts.journal.is_some() {
+            return;
+        }
+        let before = BuildRules {
+            excluded: previously.clone(),
+            ..self.rules.clone()
+        };
+        let now = crate::index::unix_secs(SystemTime::now());
+        let walked = std::fs::read_to_string(walked_path(path))
+            .ok()
+            .and_then(|s| s.trim().parse::<u64>().ok())
+            .filter(|&at| now.saturating_sub(at) < FULL_WALK_EVERY.as_secs());
+        if walked.is_none() {
+            return;
+        }
+        let fingerprint = before.fingerprint();
+        let (candidates, _) = usable_caches(path, |header| {
+            header.skipped_build_dirs == self.opts.skip_build_dirs
+                && header.excluded_hash == fingerprint
+        });
+        let included: Vec<PathBuf> = before
+            .excluded
+            .iter()
+            .filter(|was| !self.opts.excluded.iter().any(|now| same_folder(was, now)))
+            .cloned()
+            .collect();
+        for candidate in candidates {
+            match Index::open(&candidate) {
+                Ok(index) => {
+                    log::info!(
+                        "global search: roots or exclusions changed, starting from the index of \
+                         {} ({} items)",
+                        crate::index::roots_label(index.roots()),
+                        index.len()
+                    );
+                    // Mapped: the next save must write the other file.
+                    *self.cache_file.lock() = Some(candidate);
+                    *self.last_full_walk.lock() = walked;
+                    *self.rescope_base.lock() = Some((index, included));
+                    return;
+                }
+                Err(err) => log::info!(
+                    "global search: can't start from {}: {err}",
+                    candidate.display()
+                ),
+            }
+        }
     }
 
     fn set_index(&self, index: Index) {
@@ -1956,6 +2047,12 @@ impl Shared {
         };
         let current = self.index.read().clone();
         let base = self.refresh_base(current.as_ref(), reason);
+        // The first build after the scope changed starts from the index of the scope before.
+        let rescope = if base.is_none() && !matches!(reason, Rebuild::Requested) {
+            self.rescope_base.lock().take()
+        } else {
+            None
+        };
         self.progress.reused.store(0, Ordering::Relaxed);
         self.progress.failed_roots.store(0, Ordering::Relaxed);
         // Nothing to search yet: the walk shares what it has so far.
@@ -1963,9 +2060,21 @@ impl Shared {
             .want_partial
             .store(current.is_none(), Ordering::Relaxed);
         drop(current);
-        let full = base.is_none();
-        let index = match &base {
-            Some((old, relist)) => Index::refresh(
+        // Taken from the index before, which was current: a full walk as far as it goes.
+        let full = base.is_none() && rescope.is_none();
+        let index = match (&base, &rescope) {
+            (None, Some((old, included))) => Index::rescope(
+                self.fs.as_ref(),
+                old,
+                &self.opts.roots,
+                included,
+                self.opts.threads,
+                &self.stopped,
+                &self.progress,
+                &move || init(),
+                &self.rules,
+            ),
+            (Some((old, relist)), _) => Index::refresh(
                 self.fs.as_ref(),
                 old,
                 relist,
@@ -1975,7 +2084,7 @@ impl Shared {
                 &move || init(),
                 &self.rules,
             ),
-            None => Index::build_listed(
+            (None, None) => Index::build_listed(
                 self.fs.as_ref(),
                 &self.opts.roots,
                 self.opts.threads,
@@ -1988,6 +2097,7 @@ impl Shared {
         }
         .with_cursors(cursors.clone());
         drop(base);
+        drop(rescope);
         self.progress.want_partial.store(false, Ordering::Relaxed);
         if self.stopped.load(Ordering::Relaxed) {
             return;
@@ -2166,6 +2276,19 @@ fn checkpoint_path(cache: &Path) -> PathBuf {
     cache.with_extension("checkpoint")
 }
 
+/// Whether two folder paths name the same folder (case and a trailing `\` aside), as the
+/// exclusion rules compare them.
+fn same_folder(a: &Path, b: &Path) -> bool {
+    let key = |p: &Path| {
+        let mut s = p.to_string_lossy().to_lowercase();
+        while s.len() > 3 && (s.ends_with('\\') || s.ends_with('/')) {
+            s.pop();
+        }
+        s
+    };
+    key(a) == key(b)
+}
+
 /// When the saved index was last walked in full (not refreshed), in Unix seconds as text.
 fn walked_path(cache: &Path) -> PathBuf {
     cache.with_extension("walked")
@@ -2268,6 +2391,7 @@ mod tests {
             excluded: Vec::new(),
             max_items: None,
             incremental: false,
+            previously_excluded: None,
         }
     }
 
@@ -2411,6 +2535,79 @@ mod tests {
         wait("caught up", || ready(&svc));
         assert_eq!(items(&svc), Some(2));
         assert_eq!(svc.last_rebuild(), Some(Rebuild::Resumed));
+        drop(svc);
+    }
+
+    /// Excluding a folder, including it again or adding a drive while running starts from the
+    /// index before, saved with the changes seen since: only what the change brings in is listed,
+    /// not every drive again (M08).
+    #[test]
+    fn a_changed_scope_lists_only_what_it_brings_in() {
+        let (_, cache, _tmp) = temp_cache("rescope");
+        let fs = FakeFs::new();
+        let dir = |name: &str| Entry::new(name, EntryKind::Dir, 0, None, 0);
+        let file = |name: &str| Entry::new(name, EntryKind::File, 1, None, 0);
+        fs.insert_dir(r"C:\", vec![dir("docs"), dir("media")]);
+        fs.insert_dir(r"C:\docs", vec![file("plan.txt")]);
+        fs.insert_dir(r"C:\media", vec![dir("music")]);
+        fs.insert_dir(r"C:\media\music", vec![file("song.mp3")]);
+        fs.insert_dir(r"D:\", vec![dir("photos")]);
+        fs.insert_dir(r"D:\photos", vec![file("beach.jpg")]);
+        let run = |roots: &[&str], excluded: &[&str], previously: Option<&[&str]>| {
+            let paths = |list: &[&str]| list.iter().map(PathBuf::from).collect::<Vec<_>>();
+            let calls = fs.read_dir_calls();
+            let svc = IndexService::start(
+                Arc::clone(&fs) as Arc<dyn Fs>,
+                IndexOptions {
+                    roots: paths(roots),
+                    excluded: paths(excluded),
+                    previously_excluded: previously.map(paths),
+                    ..opts(Some(cache.clone()))
+                },
+                || {},
+            );
+            wait("built", || svc.rebuilds() == 1 && ready(&svc));
+            (svc, fs.read_dir_calls() - calls)
+        };
+        let (svc, listed) = run(&[r"C:\"], &[], None);
+        assert_eq!(listed, 4, "first walk: everything");
+        // Seen while running, not saved yet: the save before the change takes it along.
+        fs.add_file(Path::new(r"C:\docs"), "notes.txt", 1);
+        fs.emit(
+            Path::new(r"C:\"),
+            &WatchEvent::Changed(vec![PathBuf::from(r"C:\docs\notes.txt")]),
+        );
+        wait("change seen", || found(&svc, "notes").len() == 1);
+        assert!(svc.save_changes());
+        drop(svc);
+
+        let (svc, listed) = run(&[r"C:\"], &[r"C:\media\music"], Some(&[]));
+        assert_eq!(listed, 0, "excluding lists nothing");
+        assert_eq!(svc.last_rebuild(), Some(Rebuild::SettingsChanged));
+        assert_eq!(found(&svc, "notes"), [r"C:\docs\notes.txt"]);
+        assert!(found(&svc, "song").is_empty());
+        assert_eq!(found(&svc, "music"), [r"C:\media\music"]);
+        assert!(svc.save_changes());
+        drop(svc);
+
+        let (svc, listed) = run(&[r"C:\"], &[], Some(&[r"C:\media\music"]));
+        assert_eq!(listed, 1, "including it again lists it alone");
+        assert_eq!(found(&svc, "song"), [r"C:\media\music\song.mp3"]);
+        assert_eq!(found(&svc, "plan"), [r"C:\docs\plan.txt"]);
+        assert!(svc.save_changes());
+        drop(svc);
+
+        let (svc, listed) = run(&[r"C:\", r"D:\"], &[], Some(&[]));
+        assert_eq!(listed, 2, "a new drive is walked, the others aren't");
+        assert_eq!(found(&svc, "beach"), [r"D:\photos\beach.jpg"]);
+        assert_eq!(found(&svc, "song"), [r"C:\media\music\song.mp3"]);
+        assert!(svc.save_changes());
+        drop(svc);
+
+        // Without a save before (exclusions changed while closed): everything is walked.
+        let (svc, listed) = run(&[r"C:\", r"D:\"], &[r"C:\docs"], None);
+        assert_eq!(listed, 5);
+        assert!(found(&svc, "plan").is_empty());
         drop(svc);
     }
 

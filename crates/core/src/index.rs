@@ -668,6 +668,9 @@ struct Reuse<'a> {
     /// Folders (lowercase full paths) listed again whatever their time says: changes were seen
     /// in them since `old` was built.
     relist: HashSet<String>,
+    /// [`Index::rescope`]: folders (lowercase full paths) `old` was built excluding, entered now.
+    /// `Some` takes each root `old` has from it whole, without listing ([`Reuse::graft`]).
+    graft: Option<HashSet<String>>,
 }
 
 /// How far a file server's clock may be off from this one: folders changed this close to the
@@ -678,7 +681,7 @@ const CLOCK_MARGIN: u64 = 60 * 60;
 const ATTR_REPARSE_POINT: u32 = 0x400;
 
 impl<'a> Reuse<'a> {
-    fn new(old: &'a Index, relist: &[PathBuf]) -> Self {
+    fn new(old: &'a Index, relist: &[PathBuf], graft: Option<HashSet<String>>) -> Self {
         let n = old.nodes.len();
         let mut offsets = vec![0u32; n + 1];
         for node in old.nodes.iter() {
@@ -705,6 +708,7 @@ impl<'a> Reuse<'a> {
             trusted_before: u32::try_from(old.built_at.saturating_sub(CLOCK_MARGIN))
                 .unwrap_or(u32::MAX),
             relist: relist.iter().map(|p| path_key(p)).collect(),
+            graft,
         }
     }
 
@@ -796,6 +800,81 @@ impl<'a> Reuse<'a> {
             }
         }
         copied
+    }
+
+    /// Takes everything below old root `was` under new root `id` (at `root`) as it was, without
+    /// listing anything, apart from what the rules now treat differently: a folder excluded now
+    /// keeps its name but not its contents, and a folder `old` was built excluding
+    /// ([`Reuse::graft`]) is returned with its new id to be listed. Returns how many items were
+    /// taken and those folders.
+    fn graft(
+        &self,
+        was: u32,
+        id: u32,
+        root: &Path,
+        index: &mut Index,
+        rules: &BuildRules,
+        cancel: &AtomicBool,
+    ) -> (usize, Vec<(u32, PathBuf)>) {
+        let old = self.old;
+        let included = self.graft.as_ref();
+        // Paths are only needed to compare with exclusions.
+        let paths = !rules.excluded.is_empty() || included.is_some_and(|i| !i.is_empty());
+        let mut queue = std::collections::VecDeque::from([(was, id, root.to_path_buf())]);
+        let mut copied = 0;
+        let mut to_list = Vec::new();
+        while let Some((was, id, path)) = queue.pop_front() {
+            if cancel.load(Ordering::Relaxed) {
+                break;
+            }
+            let kids = self.children(was);
+            let siblings: Vec<String> = if rules.skip_build_dirs && paths {
+                kids.iter()
+                    .map(|&c| old.name(&old.nodes[c as usize]).to_lowercase())
+                    .collect()
+            } else {
+                Vec::new()
+            };
+            for &c in kids {
+                let i = c as usize;
+                let node = old.nodes[i];
+                let name = old.name(&node);
+                let flags = node.flags();
+                let folder = flags & (FLAG_DIR | FLAG_LINK) == FLAG_DIR;
+                let child = (folder && paths).then(|| path.join(name));
+                let excluded = child.as_deref().is_some_and(|p| rules.excludes(p));
+                let entered = flags & FLAG_PRUNED == 0;
+                let include = !entered
+                    && !excluded
+                    && child.as_deref().is_some_and(|p| {
+                        included.is_some_and(|set| set.contains(&path_key(p)))
+                    })
+                    && !(rules.skip_build_dirs
+                        && is_build_dir(
+                            &name.to_lowercase(),
+                            &mut siblings.iter().map(String::as_str),
+                        ));
+                let mut new_flags = flags;
+                if folder && entered && excluded {
+                    new_flags |= FLAG_PRUNED;
+                }
+                if include {
+                    new_flags &= !FLAG_PRUNED;
+                }
+                let Some(new) = index.push(id, name, new_flags, old.size(i), old.mtimes[i]) else {
+                    continue;
+                };
+                copied += 1;
+                if include {
+                    if let Some(p) = child {
+                        to_list.push((new, p));
+                    }
+                } else if folder && new_flags & FLAG_PRUNED == 0 {
+                    queue.push_back((c, new, child.unwrap_or_default()));
+                }
+            }
+        }
+        (copied, to_list)
     }
 
     /// Copies old folder `was`'s contents under new folder `id`; returns how many.
@@ -1116,7 +1195,44 @@ impl Index {
             thread_init,
             rules,
             &|_, _| Err(io::ErrorKind::Unsupported.into()),
-            Some((old, relist)),
+            Some((old, relist, None)),
+        )
+    }
+
+    /// Builds the index of `roots` with `rules` from `old`, built with other roots or exclusions
+    /// (a drive added or removed, a folder excluded or included again), listing only what the
+    /// change brings in: a root `old` hasn't, and the folders in `included` (excluded when `old`
+    /// was built, entered now). Everything else is taken from `old` as it was ([`Reuse::graft`]),
+    /// so `old` must be current: saved by a service that was watching until now. A folder
+    /// excluded now keeps its name, as in a walk; a root `old` has and `roots` hasn't is left
+    /// out. The build-folder setting must be the one `old` was built with.
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "the build's inputs plus the old index"
+    )]
+    pub fn rescope(
+        fs: &dyn Fs,
+        old: &Self,
+        roots: &[PathBuf],
+        included: &[PathBuf],
+        threads: usize,
+        cancel: &AtomicBool,
+        progress: &BuildProgress,
+        thread_init: &(dyn Fn() + Sync),
+        rules: &BuildRules,
+    ) -> Self {
+        debug_assert_eq!(old.skipped_build_dirs, rules.skip_build_dirs);
+        let relist: &[PathBuf] = &[];
+        Self::walk(
+            fs,
+            roots,
+            threads,
+            cancel,
+            progress,
+            thread_init,
+            rules,
+            &|_, _| Err(io::ErrorKind::Unsupported.into()),
+            Some((old, relist, Some(included.iter().map(|p| path_key(p)).collect()))),
         )
     }
 
@@ -1134,9 +1250,9 @@ impl Index {
         thread_init: &(dyn Fn() + Sync),
         rules: &BuildRules,
         list: Lister,
-        old: Option<(&Self, &[PathBuf])>,
+        old: Option<(&Self, &[PathBuf], Option<HashSet<String>>)>,
     ) -> Self {
-        let mut reuse = old.map(|(old, relist)| Reuse::new(old, relist));
+        let mut reuse = old.map(|(old, relist, graft)| Reuse::new(old, relist, graft));
         let mut index = Self {
             roots: roots.to_vec(),
             built_at: unix_secs(SystemTime::now()),
@@ -1161,6 +1277,24 @@ impl Index {
                 reuse.add_root(id, &name);
             }
             if cancel.load(Ordering::Relaxed) {
+                continue;
+            }
+            // Rescoped: a root the old index has is taken from it, not listed.
+            if let Some(reuse) = reuse.as_ref().filter(|r| r.graft.is_some())
+                && let Some(was) = reuse.old_of(id)
+            {
+                let (copied, to_list) = reuse.graft(was, id, root, &mut index, rules, cancel);
+                progress.scanned.fetch_add(copied, Ordering::Relaxed);
+                log::info!(
+                    "global search: {} taken from the previous index, {copied} items, {} folders \
+                     to list",
+                    root.display(),
+                    to_list.len()
+                );
+                for (folder, path) in to_list {
+                    pending += 1;
+                    let _ = work_tx.send((folder, path));
+                }
                 continue;
             }
             match index.add_listing(id, root, list, cancel, progress, rules) {
