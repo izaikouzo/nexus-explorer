@@ -68,7 +68,12 @@ impl Access {
         if let Some(&known) = self.by_id.lock().get(&security_id) {
             return known;
         }
-        let allowed = self.check(dir);
+        // Remembered for the id only when the descriptor was read: one folder that couldn't be
+        // read (a path that changed meanwhile) must not close every folder sharing its
+        // descriptor (it closed System32's subfolders, M08).
+        let Some(allowed) = self.check(dir) else {
+            return false;
+        };
         self.by_id.lock().insert(security_id, allowed);
         allowed
     }
@@ -87,7 +92,7 @@ impl Access {
         if let Some(&known) = self.by_path.lock().get(&key) {
             return known;
         }
-        let allowed = self.check(dir);
+        let allowed = self.check(dir).unwrap_or(false);
         let mut by_path = self.by_path.lock();
         if by_path.len() >= PATHS_MAX {
             by_path.clear();
@@ -98,13 +103,15 @@ impl Access {
 }
 
 impl Access {
-    fn check(&self, dir: &Path) -> bool {
+    /// Whether the user may list `dir`; `None` when its descriptor can't be read (counted, and
+    /// taken as no by the callers).
+    fn check(&self, dir: &Path) -> Option<bool> {
         let Some(sd) = file_security(dir) else {
             self.unreadable
                 .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-            return false;
+            return None;
         };
-        may_list(self.token.0, &sd)
+        Some(may_list(self.token.0, &sd))
     }
 }
 
@@ -235,6 +242,9 @@ mod tests {
         assert!(access.can_reach(&open.join("inside")));
         assert!(!access.can_reach(&closed.join("inside")));
         assert!(!access.can_list(&tmp.path().join("missing"), 0));
+        // A folder that can't be read decides nothing for its id.
+        assert!(!access.can_list(&tmp.path().join("missing"), 9));
+        assert!(access.can_list(&open, 9));
 
         let back = SecurityDescriptor::from_sddl("D:(A;OICI;FA;;;WD)").unwrap();
         // SAFETY: as above.
