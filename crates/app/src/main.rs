@@ -50,6 +50,7 @@ mod api;
 mod archive_password;
 mod assets;
 mod bench;
+mod bench_compare;
 mod bench_index;
 mod bench_list;
 mod brand;
@@ -191,6 +192,9 @@ enum BenchArg {
     Index,
     /// `--bench list`: headless list-and-sort of 100,000 items (`bench_list.rs`)
     List,
+    /// NEXUS: `--bench index-compare`: the index read from the MFT against a walk
+    /// (`bench_compare.rs`)
+    IndexCompare,
 }
 
 #[allow(
@@ -254,6 +258,7 @@ fn parse_args_from(mut it: impl Iterator<Item = std::ffi::OsString>) -> Args {
                 args.bench = Some(match it.next().as_ref().and_then(|s| s.to_str()) {
                     Some("index") => BenchArg::Index,
                     Some("list") => BenchArg::List,
+                    Some("index-compare") => BenchArg::IndexCompare,
                     Some("scroll") => BenchArg::Window(BenchMode::Scroll),
                     Some("scroll-grid") => BenchArg::Window(BenchMode::ScrollGrid),
                     _ => BenchArg::Window(BenchMode::Startup),
@@ -424,6 +429,9 @@ fn main() -> std::process::ExitCode {
     }
     if args.bench == Some(BenchArg::List) {
         return bench_list::run(args.path.as_deref(), args.bench_out.as_deref());
+    }
+    if args.bench == Some(BenchArg::IndexCompare) {
+        return bench_compare::run(args.bench_out.as_deref());
     }
     app_main(args);
     std::process::ExitCode::SUCCESS
