@@ -1396,6 +1396,14 @@ settings.renderer_desc:
   es: "Se aplica la próxima vez que se inicie Nexus. La CPU es más lenta; elíjala si la pantalla parpadea o se queda en blanco con su controlador gráfico."
   pt-BR: "Vale na próxima vez que o Nexus iniciar. A CPU é mais lenta; escolha-a se a tela piscar ou ficar em branco com o seu driver gráfico."
   ja: "次に Nexus を起動したときから有効です。CPU は遅くなります。グラフィックドライバーのせいで画面がちらつく、または真っ白になるときに選んでください。"
+settings.renderer_env:
+  en: "The NEXUS_RENDERER environment variable (%{value}) decides instead of this setting. Remove it to use the choice here."
+  zh-TW: "目前由環境變數 NEXUS_RENDERER（%{value}）決定，而非此設定。移除它後才會使用這裡的選擇。"
+  zh-CN: "目前由环境变量 NEXUS_RENDERER（%{value}）决定，而非此设置。删除它后才会使用这里的选择。"
+  de: "Die Umgebungsvariable NEXUS_RENDERER (%{value}) entscheidet statt dieser Einstellung. Entfernen Sie sie, um die Auswahl hier zu verwenden."
+  es: "La variable de entorno NEXUS_RENDERER (%{value}) decide en lugar de este ajuste. Quítela para usar la opción de aquí."
+  pt-BR: "A variável de ambiente NEXUS_RENDERER (%{value}) decide no lugar desta configuração. Remova-a para usar a opção daqui."
+  ja: "環境変数 NEXUS_RENDERER（%{value}）が設定されているため、この設定より優先されます。ここでの選択を使うには、環境変数を削除してください。"
 renderer.auto:
   en: "Automatic"
   zh-TW: "自動"

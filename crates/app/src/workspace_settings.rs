@@ -1947,10 +1947,17 @@ impl Workspace {
             ),
         ];
         // NEXUS: the renderer for the next start (ADR-0002), in a group of its own below.
+        // NEXUS_RENDERER decides over this setting: say so, or the choice shown looks ignored.
+        let renderer_desc = match std::env::var("NEXUS_RENDERER") {
+            Ok(value) if !value.trim().is_empty() => {
+                t!("settings.renderer_env", value = value.trim())
+            }
+            _ => t!("settings.renderer_desc"),
+        };
         let renderer = card(
             Icon::Window,
             t!("settings.renderer"),
-            Some(t!("settings.renderer_desc")),
+            Some(renderer_desc),
             choice(
                 "renderer",
                 &[
