@@ -343,8 +343,8 @@ impl Explorer {
         if self.scope() == Scope::Computer {
             let (service, rebuild) = index_control_state(cx);
             let controls: Vec<PanelItem> = [
-                service.map(|_| PanelItem::IndexService),
                 rebuild.then_some(PanelItem::IndexRebuild),
+                service.map(|_| PanelItem::IndexService),
             ]
             .into_iter()
             .flatten()
@@ -1234,6 +1234,28 @@ fn index_controls(cursor: Option<PanelItem>, cx: &mut Context<Explorer>) -> Vec<
     let (service, rebuild) = index_control_state(cx);
     let status = global.read(cx).status;
     let mut out = Vec::new();
+    // The rebuild button comes and goes (not while building); first, so the service button
+    // never moves under the pointer: clicking where rebuild was would turn the service off.
+    if rebuild {
+        let tip = if status.live {
+            t!("search.index_rebuild_live")
+        } else {
+            t!("search.index_rebuild")
+        };
+        let global = global.clone();
+        out.push(
+            icon_button(
+                "scope-index-rebuild",
+                Icon::Refresh,
+                theme::text_muted(),
+                tip,
+                false,
+                cursor == Some(PanelItem::IndexRebuild),
+            )
+            .on_click(move |_: &ClickEvent, _, cx| global.read(cx).rebuild())
+            .into_any_element(),
+        );
+    }
     if let Some((installed, busy)) = service {
         let tip = if busy {
             t!("search.service_busy")
@@ -1252,7 +1274,6 @@ fn index_controls(cursor: Option<PanelItem>, cx: &mut Context<Explorer>) -> Vec<
         } else {
             theme::text_muted()
         };
-        let global = global.clone();
         out.push(
             icon_button(
                 "scope-index-service",
@@ -1267,25 +1288,6 @@ fn index_controls(cursor: Option<PanelItem>, cx: &mut Context<Explorer>) -> Vec<
                     global.update(cx, |g, cx| g.set_service(!installed, cx));
                 }
             })
-            .into_any_element(),
-        );
-    }
-    if rebuild {
-        let tip = if status.live {
-            t!("search.index_rebuild_live")
-        } else {
-            t!("search.index_rebuild")
-        };
-        out.push(
-            icon_button(
-                "scope-index-rebuild",
-                Icon::Refresh,
-                theme::text_muted(),
-                tip,
-                false,
-                cursor == Some(PanelItem::IndexRebuild),
-            )
-            .on_click(move |_: &ClickEvent, _, cx| global.read(cx).rebuild())
             .into_any_element(),
         );
     }
