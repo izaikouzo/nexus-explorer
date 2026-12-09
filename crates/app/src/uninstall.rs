@@ -150,7 +150,7 @@ impl Machine {
 }
 
 /// The installer's entry in Settings > Apps (`AppId` in `installer/arke.iss`).
-const SETUP_UNINSTALL_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\{3593FF9D-559F-4CAF-98F5-21A310C846D4}_is1";
+const SETUP_UNINSTALL_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\{09A3A3CF-B89D-4C91-8A7D-56626375992E}_is1";
 
 /// Other copies of Arke this user has: installed by the installer (for this user or for all
 /// users), by winget or by Scoop, in the usual per-user folder, or running now in this session
@@ -822,6 +822,18 @@ mod tests {
                 startup: true,
             },
         }
+    }
+
+    #[test]
+    fn the_installer_entry_looked_up_is_the_one_the_installer_makes() {
+        let iss = include_str!("../../../installer/arke.iss");
+        let id = SETUP_UNINSTALL_KEY
+            .rsplit('\\')
+            .next()
+            .and_then(|key| key.strip_suffix("_is1"))
+            .unwrap();
+        // Inno Setup writes `{{` for a literal brace.
+        assert!(iss.contains(&format!("AppId={{{id}")), "{id}");
     }
 
     #[test]

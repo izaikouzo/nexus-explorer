@@ -25,9 +25,9 @@
 //!                                                 public half Arke has, without releasing
 //! ```
 //!
-//! Both architectures are built unless `--arch` picks one: `arke-<version>.exe` (x64) and
-//! `arke-<version>-arm64.exe`, and with Inno Setup 6.7.4+ installed (or `ISCC` pointing at
-//! `ISCC.exe`) their installers `arke-<version>[-arm64]-setup.exe` (`installer/arke.iss`).
+//! Both architectures are built unless `--arch` picks one: `nexus-<version>.exe` (x64) and
+//! `nexus-<version>-arm64.exe`, and with Inno Setup 6.7.4+ installed (or `ISCC` pointing at
+//! `ISCC.exe`) their installers `nexus-<version>[-arm64]-setup.exe` (`installer/arke.iss`).
 //! `ARKE_REQUIRE_SETUP` makes a missing Inno Setup an error, as the release workflow wants. ARM64 needs the MSVC ARM64 build tools (Visual Studio component
 //! "MSVC ARM64/ARM64EC build tools") and `rustup target add aarch64-pc-windows-msvc`.
 //!
@@ -493,12 +493,12 @@ fn arches(args: &[String]) -> Result<Vec<Arch>> {
 
 /// Release asset name of the exe for `arch`.
 fn exe_name(version: &str, arch: Arch) -> String {
-    format!("arke-{version}{}.exe", arch.suffix)
+    format!("nexus-{version}{}.exe", arch.suffix)
 }
 
 /// Release asset name of the installer for `arch`.
 fn setup_name(version: &str, arch: Arch) -> String {
-    format!("arke-{version}{}-setup.exe", arch.suffix)
+    format!("nexus-{version}{}-setup.exe", arch.suffix)
 }
 
 /// Inno Setup's compiler: `ISCC`, or where its installer puts it.
@@ -660,9 +660,9 @@ fn arke_keys() -> Result<Vec<minisign::PublicKey>> {
 /// another language (Arke shows the new version's part of it before updating).
 fn notes_asset(version: &str, lang: &str) -> String {
     if lang == "en" {
-        format!("arke-{version}-notes.md")
+        format!("nexus-{version}-notes.md")
     } else {
-        format!("arke-{version}-changelog.{lang}.md")
+        format!("nexus-{version}-changelog.{lang}.md")
     }
 }
 
@@ -692,12 +692,12 @@ fn cmd_build(args: &[String]) -> Result<(String, Vec<PathBuf>)> {
     cmd_licenses()?;
     let commit = git(&["rev-parse", "--short=8", "HEAD"]).unwrap_or_default();
     let repo = releases_repo();
-    println!("building Arke {version} ({channel})...");
+    println!("building Nexus {version} ({channel})...");
     let arches = arches(args)?;
     let target_dir = root().join("target").join("dist");
     let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".into());
     let mut command = Command::new(&cargo);
-    command.args(["build", "--release", "-p", "arke-app", "--bin", "arke"]);
+    command.args(["build", "--release", "-p", "arke-app", "--bin", "nexus"]);
     for arch in &arches {
         command.args(["--target", arch.target]);
     }
@@ -720,7 +720,7 @@ fn cmd_build(args: &[String]) -> Result<(String, Vec<PathBuf>)> {
         let built = target_dir
             .join(arch.target)
             .join("release")
-            .join("arke.exe");
+            .join("nexus.exe");
         std::fs::copy(&built, &exe)
             .with_context(|| format!("copying {} to {}", built.display(), exe.display()))?;
         let (hash, len) = write_sha256(&exe)?;
@@ -747,7 +747,7 @@ fn cmd_build(args: &[String]) -> Result<(String, Vec<PathBuf>)> {
             None => println!("(Inno Setup not found: no installer)"),
         }
     }
-    let notes_path = dist.join(format!("arke-{version}.md"));
+    let notes_path = dist.join(format!("nexus-{version}.md"));
     std::fs::write(&notes_path, release_notes(channel, &version))
         .with_context(|| format!("writing {}", notes_path.display()))?;
     std::fs::copy(root().join(LICENSES), dist.join(LICENSES))
@@ -812,7 +812,7 @@ fn cmd_publish(args: &[String]) -> Result<()> {
         cmd_build(args)?
     };
     // The notes written with the build, so a prebuilt dist/ publishes what it was built with.
-    let notes_path = root().join("dist").join(format!("arke-{version}.md"));
+    let notes_path = root().join("dist").join(format!("nexus-{version}.md"));
     let notes = std::fs::read_to_string(&notes_path).unwrap_or_else(|_| {
         let notes = release_notes(&channel, &version);
         let _ = std::fs::write(&notes_path, &notes);
@@ -957,11 +957,22 @@ mod tests {
         let args = |a: &[&str]| a.iter().map(ToString::to_string).collect::<Vec<_>>();
         let all = arches(&args(&["nightly"])).unwrap();
         let names: Vec<String> = all.iter().map(|a| exe_name("0.3.0-rc.1", *a)).collect();
-        assert_eq!(names, ["arke-0.3.0-rc.1.exe", "arke-0.3.0-rc.1-arm64.exe"]);
+        assert_eq!(names, ["nexus-0.3.0-rc.1.exe", "nexus-0.3.0-rc.1-arm64.exe"]);
         let arm = arches(&args(&["stable", "--arch", "arm64"])).unwrap();
         let targets: Vec<&str> = arm.iter().map(|a| a.target).collect();
         assert_eq!(targets, ["aarch64-pc-windows-msvc"]);
         assert!(arches(&args(&["stable", "--arch", "x86"])).is_err());
+    }
+
+    #[test]
+    fn nexus_builds_never_update_from_upstream_arke() {
+        // Its releases are arke-*.exe signed with Arke's key: a Nexus that checked them could
+        // only fail or, with a matching name, replace itself with Arke.
+        assert!(!releases_repo().eq_ignore_ascii_case("Koimsurai/Arke"));
+        let iss = std::fs::read_to_string(root().join("installer").join("arke.iss")).unwrap();
+        assert!(iss.contains("OutputBaseFilename=nexus-"));
+        assert!(iss.contains(r#"DestName: "nexus.exe""#));
+        assert!(!iss.contains("3593FF9D"), "upstream Arke's AppId");
     }
 
     #[test]
@@ -1019,11 +1030,11 @@ mod tests {
         let pair = minisign::KeyPair::generate_unencrypted_keypair().unwrap();
         let file = std::env::temp_dir().join(format!("xtask-sign-{}.txt", std::process::id()));
         std::fs::write(&file, "notes").unwrap();
-        let signed = sign(&file, "arke-0.0.1-notes.md", "0.0.1", &pair.sk);
+        let signed = sign(&file, "nexus-0.0.1-notes.md", "0.0.1", &pair.sk);
         let _ = std::fs::remove_file(&file);
         let err = signed.unwrap_err().to_string();
         assert!(err.contains("doesn't match"), "{err}");
-        assert!(!root().join("dist/arke-0.0.1-notes.md.minisig").exists());
+        assert!(!root().join("dist/nexus-0.0.1-notes.md.minisig").exists());
     }
 
     /// An unencrypted key saved as text and read back (the repository secret) signs what its
@@ -1060,14 +1071,14 @@ mod tests {
 
     #[test]
     fn notes_have_an_asset_per_language() {
-        assert_eq!(notes_asset("0.9.0", "en"), "arke-0.9.0-notes.md");
+        assert_eq!(notes_asset("0.9.0", "en"), "nexus-0.9.0-notes.md");
         assert_eq!(
             notes_asset("0.9.0", "zh-TW"),
-            "arke-0.9.0-changelog.zh-TW.md"
+            "nexus-0.9.0-changelog.zh-TW.md"
         );
         assert_eq!(
-            trusted_comment("arke-0.9.0.exe", "0.9.0"),
-            "file:arke-0.9.0.exe version:0.9.0"
+            trusted_comment("nexus-0.9.0.exe", "0.9.0"),
+            "file:nexus-0.9.0.exe version:0.9.0"
         );
     }
 }
