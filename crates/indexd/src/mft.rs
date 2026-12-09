@@ -179,6 +179,9 @@ pub(crate) struct FileInfo {
     /// `$STANDARD_INFORMATION` attributes; directories also get `FILE_ATTRIBUTE_DIRECTORY`.
     pub(crate) attributes: u32,
     pub(crate) reparse_tag: u32,
+    /// Nexus: `$STANDARD_INFORMATION`'s security id (which descriptor in `$Secure`), 0 if none.
+    /// Records with the same id have the same security descriptor.
+    pub(crate) security_id: u32,
     flags: u8,
 }
 
@@ -438,9 +441,11 @@ impl Table {
                     let (Some(mtime), Some(attrs)) = (le64(v, 8), le32(v, 0x20)) else {
                         continue;
                     };
+                    let security_id = le32(v, 0x34).unwrap_or(0);
                     let info = self.slot(target);
                     info.mtime = unix_secs(mtime);
                     info.attributes |= attrs;
+                    info.security_id = security_id;
                 }
                 ATTR_FILE_NAME => {
                     let Some(v) = attr.value() else { continue };
@@ -804,8 +809,12 @@ pub(crate) fn listing(
             if info.is_dir() && !link {
                 let entry = Entry::new(text, EntryKind::Dir, 0, None, info.attributes);
                 let path = dir_path.join(text);
-                // Another user's profile: the folder itself is listed, its contents aren't.
-                if arke_core::index::descends_into(&entry) && privacy.allows(&path.join("x")) {
+                // Another user's profile, or (Nexus) a folder the user can't list: the folder
+                // itself is listed, its contents aren't.
+                if arke_core::index::descends_into(&entry)
+                    && privacy.allows(&path.join("x"))
+                    && privacy.can_list(&path, info.security_id)
+                {
                     queue.push_back((name.file, ix, path));
                 }
             }
@@ -1322,6 +1331,7 @@ pub(crate) mod tests {
         Privacy {
             profiles: Some(PathBuf::from(r"C:\Users")),
             mine: Some(PathBuf::from(r"C:\Users\Me")),
+            access: None,
         }
     }
 

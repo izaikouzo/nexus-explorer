@@ -61,9 +61,25 @@ pub(crate) struct Privacy {
     pub(crate) profiles: Option<PathBuf>,
     /// The connected user's own profile.
     pub(crate) mine: Option<PathBuf>,
+    /// Nexus: what the user may list (`None`: everything, as for the command line tools).
+    pub(crate) access: Option<crate::access::Access>,
 }
 
 impl Privacy {
+    /// Nexus: whether the user may list folder `dir` (MFT security id `security_id`, 0 if
+    /// unknown), so its contents may be sent.
+    pub(crate) fn can_list(&self, dir: &Path, security_id: u32) -> bool {
+        self.access
+            .as_ref()
+            .is_none_or(|access| access.can_list(dir, security_id))
+    }
+
+    /// Nexus: whether a change inside folder `dir` is one the user could have seen: every folder
+    /// down to it can be listed.
+    pub(crate) fn can_reach(&self, dir: &Path) -> bool {
+        self.access.as_ref().is_none_or(|access| access.can_reach(dir))
+    }
+
     pub(crate) fn allows(&self, path: &Path) -> bool {
         let Some(profiles) = &self.profiles else {
             return true;
@@ -113,7 +129,7 @@ pub(crate) fn to_changes(
         if rec.is_dir() && rec.reason & (REASON_RENAME_OLD_NAME | REASON_FILE_DELETE) != 0 {
             resolve.forget();
         }
-        if !privacy.allows(&path) {
+        if !privacy.allows(&path) || !privacy.can_reach(&parent) {
             continue;
         }
         if let Some(&i) = index.get(&path) {
@@ -147,6 +163,7 @@ mod tests {
         Privacy {
             profiles: Some(PathBuf::from(r"C:\Users")),
             mine: Some(PathBuf::from(r"C:\Users\Me")),
+            access: None,
         }
     }
 
@@ -240,6 +257,7 @@ mod tests {
         let nobody = Privacy {
             profiles: Some(PathBuf::from(r"C:\Users")),
             mine: None,
+            access: None,
         };
         assert!(
             !nobody.allows(Path::new(r"C:\Users\Me\a.txt")),

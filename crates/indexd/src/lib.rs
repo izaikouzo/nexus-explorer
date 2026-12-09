@@ -21,6 +21,7 @@ pub mod client;
 pub mod proto;
 pub mod sec;
 
+mod access;
 mod changes;
 mod install;
 mod logger;

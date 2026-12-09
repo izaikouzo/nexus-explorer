@@ -285,6 +285,7 @@ impl Server {
         let privacy = Privacy {
             profiles: profiles_dir(),
             mine: client.profile,
+            access: Some(crate::access::Access::new(client.token)),
         };
         // On a version mismatch still send our version so the client knows, then disconnect.
         write_reply(&mut io, &Reply::Hello { version: VERSION })?;
@@ -483,6 +484,8 @@ impl Server {
 struct Client {
     sid: String,
     profile: Option<PathBuf>,
+    /// Nexus: the client's identification token, to check what it may list.
+    token: OwnedHandle,
 }
 
 /// Identifies the user on the other end of the pipe, reverting to the service's own identity
@@ -503,7 +506,11 @@ fn identify(pipe: &OwnedHandle) -> Option<Client> {
     let token = OwnedHandle(token);
     let sid = token_user_sid(token.0)?;
     let profile = user_profile(token.0);
-    Some(Client { sid, profile })
+    Some(Client {
+        sid,
+        profile,
+        token,
+    })
 }
 
 fn read_wide_path(f: impl Fn(PWSTR, *mut u32) -> bool) -> Option<PathBuf> {
@@ -647,6 +654,7 @@ mod tests {
         let privacy = Privacy {
             profiles: profiles_dir(),
             mine: seen[0].clone(),
+            access: None,
         };
         assert!(privacy.allows(&home.join(r"Desktop\a.txt")));
 
