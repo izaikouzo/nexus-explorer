@@ -9,6 +9,7 @@
 //! arke-indexd console --allow <SID> [--pipe <name>]   run in the foreground (development)
 //! arke-indexd probe C:\ [seconds]    show journal state and print new changes (development, admin)
 //! arke-indexd mft C:\                read the MFT, print entry count and timing (read-only; admin)
+//!                  [--find name]...   (Nexus) also print every record with that name, all its names
 //! ```
 
 use std::io::Write;
@@ -131,6 +132,10 @@ fn mft_probe(args: &[String]) -> ExitCode {
             Err(err) => return fail(&format!("{} (run as administrator): {err}", root.display())),
         };
     let read = started.elapsed();
+    // Nexus: `--find name`: every record holding that name, with all its names (hard links).
+    for name in values(args, "--find") {
+        find_names(&table, name);
+    }
     let privacy = changes::Privacy {
         profiles: None,
         mine: None,
@@ -152,6 +157,60 @@ fn mft_probe(args: &[String]) -> ExitCode {
         started.elapsed().as_secs_f64()
     ));
     ExitCode::SUCCESS
+}
+
+/// Nexus: prints each record named `wanted` (any case), its flags and all its names with their
+/// paths as the parents' first names give them, to see why a listing misses a name.
+fn find_names(table: &crate::mft::Table, wanted: &str) {
+    let wanted = wanted.to_lowercase();
+    let path_of = |mut dir: u32| {
+        let mut parts = Vec::new();
+        for _ in 0..64 {
+            let Some(n) = table.names.iter().find(|n| n.file == dir) else {
+                parts.push(format!("<#{dir} no name>"));
+                break;
+            };
+            if n.file == n.parent {
+                break;
+            }
+            parts.push(table.name(n).to_string());
+            dir = n.parent;
+        }
+        parts.reverse();
+        parts.join("\\")
+    };
+    let files: Vec<u32> = table
+        .names
+        .iter()
+        .filter(|n| table.name(n).to_lowercase() == wanted)
+        .map(|n| n.file)
+        .collect();
+    out(&format!("--find {wanted}: {} names", files.len()));
+    let mut seen = std::collections::HashSet::new();
+    for file in files {
+        if !seen.insert(file) {
+            continue;
+        }
+        let info = table.files.get(file as usize);
+        out(&format!(
+            "  record {file}: in use {}, folder {}, link {}",
+            info.is_some_and(crate::mft::FileInfo::in_use),
+            info.is_some_and(crate::mft::FileInfo::is_dir),
+            info.is_some_and(crate::mft::FileInfo::is_link),
+        ));
+        for n in table.names.iter().filter(|n| n.file == file) {
+            let parent = table.files.get(n.parent as usize);
+            out(&format!(
+                "    name {:?} in record {} (in use {}, folder {}): {}\\{}",
+                table.name(n),
+                n.parent,
+                parent.is_some_and(crate::mft::FileInfo::in_use),
+                parent.is_some_and(crate::mft::FileInfo::is_dir),
+                path_of(n.parent),
+                table.name(n)
+            ));
+        }
+    }
 }
 
 /// Shows journal state, then prints changes for a few seconds to check reads and path resolution.
