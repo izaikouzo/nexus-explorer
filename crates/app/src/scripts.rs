@@ -1,4 +1,5 @@
-//! User scripts (Nexus M06): programs in `%APPDATA%\Arke\scripts\` show under "Scripts" in the
+//! User scripts (Nexus M06): programs in the `scripts` folder of Nexus's roaming data
+//! (`%APPDATA%\NEXUS Explorer\scripts\`) show under "Scripts" in the
 //! right-click menu and run on the selected items. The rules, after Luciole's:
 //!
 //! - Only that folder, and only what lies directly in it: no links, junctions or other reparse
