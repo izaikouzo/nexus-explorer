@@ -259,6 +259,27 @@ pub(crate) enum Material {
     Solid,
 }
 
+/// NEXUS: which device draws the windows (ADR-0002). Read once, as the app starts
+/// ([`renderer_in`]); a change takes effect on the next start.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum Renderer {
+    /// The graphics hardware, or the CPU (WARP) when there is none that works.
+    #[default]
+    Auto,
+    /// Always the CPU (WARP): slower, for when the graphics driver misbehaves.
+    Cpu,
+}
+
+/// The renderer in the settings file's text, read before anything else is (the devices are made
+/// as the platform starts, before the settings load). Anything unreadable is [`Renderer::Auto`].
+pub(crate) fn renderer_in(text: &str) -> Renderer {
+    serde_json::from_str::<serde_json::Value>(text)
+        .ok()
+        .and_then(|v| serde_json::from_value(v.get("renderer")?.clone()).ok())
+        .unwrap_or_default()
+}
+
 /// Where a new window opens when no path is given.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -656,6 +677,8 @@ pub(crate) struct Settings {
     pub(crate) accent: Accent,
     pub(crate) tint: Tint,
     pub(crate) material: Material,
+    /// NEXUS: the renderer for the next start.
+    pub(crate) renderer: Renderer,
     /// UI font name; empty means default.
     pub(crate) font: String,
     /// Image drawn under the file list.
@@ -885,6 +908,7 @@ impl Default for Settings {
             accent: Accent::default(),
             tint: Tint::default(),
             material: Material::default(),
+            renderer: Renderer::default(),
             dark_shade: DarkShade::default(),
             sidebar_collapsed: false,
             sidebar_peek: false,
@@ -1828,6 +1852,21 @@ pub(crate) fn parse_export(bytes: &[u8]) -> Result<Settings, BackupError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_renderer_is_read_from_the_settings_text_alone() {
+        assert_eq!(renderer_in(r#"{"theme":"dark","renderer":"cpu"}"#), Renderer::Cpu);
+        assert_eq!(renderer_in(r#"{"renderer":"auto"}"#), Renderer::Auto);
+        assert_eq!(renderer_in(r#"{"renderer":"gpu"}"#), Renderer::Auto);
+        assert_eq!(renderer_in("{}"), Renderer::Auto);
+        assert_eq!(renderer_in("not json"), Renderer::Auto);
+        let saved = serde_json::to_string(&Settings {
+            renderer: Renderer::Cpu,
+            ..Settings::default()
+        })
+        .unwrap();
+        assert_eq!(renderer_in(&saved), Renderer::Cpu);
+    }
 
     /// Global search network locations: user-added plus, when auto is on, network drives and recent shares,
     /// minus exclusions, without duplicates.

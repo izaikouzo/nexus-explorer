@@ -1380,6 +1380,46 @@ settings.material_desc:
   es: Transparencia de la barra lateral y la barra superior
   pt-BR: Transparência da barra lateral e da barra superior
   ja: サイドバーと上部バーの透明度
+settings.renderer:
+  en: "Drawing"
+  zh-TW: "繪製方式"
+  zh-CN: "绘制方式"
+  de: Darstellung
+  es: Dibujo
+  pt-BR: Desenho
+  ja: 描画方式
+settings.renderer_desc:
+  en: "Takes effect the next time Nexus starts. The CPU is slower; choose it if the screen flickers or stays blank with your graphics driver."
+  zh-TW: "下次啟動 Nexus 時生效。CPU 較慢；顯示卡驅動程式造成畫面閃爍或空白時再選擇。"
+  zh-CN: "下次启动 Nexus 时生效。CPU 较慢；显卡驱动导致画面闪烁或空白时再选择。"
+  de: "Gilt ab dem nächsten Start von Nexus. Die CPU ist langsamer; wählen Sie sie, wenn der Bildschirm mit Ihrem Grafiktreiber flackert oder leer bleibt."
+  es: "Se aplica la próxima vez que se inicie Nexus. La CPU es más lenta; elíjala si la pantalla parpadea o se queda en blanco con su controlador gráfico."
+  pt-BR: "Vale na próxima vez que o Nexus iniciar. A CPU é mais lenta; escolha-a se a tela piscar ou ficar em branco com o seu driver gráfico."
+  ja: "次に Nexus を起動したときから有効です。CPU は遅くなります。グラフィックドライバーのせいで画面がちらつく、または真っ白になるときに選んでください。"
+renderer.auto:
+  en: "Automatic"
+  zh-TW: "自動"
+  zh-CN: "自动"
+  de: Automatisch
+  es: Automático
+  pt-BR: Automático
+  ja: 自動
+renderer.cpu:
+  en: "CPU"
+  zh-TW: "CPU"
+  zh-CN: "CPU"
+  de: CPU
+  es: CPU
+  pt-BR: CPU
+  ja: CPU
+settings.group_display:
+  en: "Display"
+  zh-TW: "顯示"
+  zh-CN: "显示"
+  de: Anzeige
+  es: Pantalla
+  pt-BR: Exibição
+  ja: 表示
 material.mica:
   en: Mica
   zh-TW: Mica

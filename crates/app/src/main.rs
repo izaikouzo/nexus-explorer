@@ -586,6 +586,14 @@ fn app_main(mut args: Args) {
         }
     );
 
+    // NEXUS: the renderer chosen in settings, before the platform makes its devices (ADR-0002).
+    gpui_windows::use_renderer_setting(
+        crate::settings::default_path()
+            .and_then(|path| std::fs::read_to_string(path).ok())
+            .is_some_and(|text| {
+                crate::settings::renderer_in(&text) == crate::settings::Renderer::Cpu
+            }),
+    );
     let app = application().with_assets(Assets);
     // gpui on Windows quits when the last window closes; resident mode decides when to quit itself.
     let app = if resident {

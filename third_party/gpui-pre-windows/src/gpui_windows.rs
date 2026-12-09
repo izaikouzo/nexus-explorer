@@ -42,6 +42,8 @@ pub(crate) use window::*;
 pub(crate) use wrapper::*;
 
 pub use platform::WindowsPlatform;
+// NEXUS: the renderer picked in settings (see `directx_devices.rs`, ADR-0002).
+pub use directx_devices::use_renderer_setting;
 // Arke: drops of virtual files (see `virtual_drop.rs`).
 pub use virtual_drop::{VIRTUAL_DROP_ROOT, drop_paths, is_virtual_drop, take_dropped_data_object};
 // Arke: menus in popup windows (see `WindowKind::AnchoredPopup` in `window.rs`).

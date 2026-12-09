@@ -59,8 +59,9 @@ pub(crate) struct DirectXDevices {
 /// - `Cpu`: WARP, Microsoft's software rasterizer running the same shaders on the CPU. Lets a PC
 ///   with a GPU check that the app works without one.
 ///
-/// Read from `NEXUS_RENDERER` (`auto`, `gpu` = `auto`, `cpu`/`warp`). A change takes effect on the
-/// next start; there is no hot swap (rustyfiles' fork has one, see ADR-0002 option B).
+/// Set in the app's settings ([`use_renderer_setting`]) or by `NEXUS_RENDERER` (`auto`, `gpu` =
+/// `auto`, `cpu`/`warp`), which wins. A change takes effect on the next start; there is no hot
+/// swap (rustyfiles' fork has one; ADR-0002 option B, judged not needed in M08).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum RendererChoice {
     Auto,
@@ -80,12 +81,29 @@ impl RendererChoice {
     }
 
     pub(crate) fn current() -> Self {
-        static CHOICE: OnceLock<RendererChoice> = OnceLock::new();
         *CHOICE.get_or_init(|| {
             let choice = Self::parse(std::env::var("NEXUS_RENDERER").ok().as_deref());
             log::info!("renderer: {choice:?}");
             choice
         })
+    }
+}
+
+/// NEXUS: the renderer, once chosen ([`RendererChoice::current`], [`use_renderer_setting`]).
+static CHOICE: OnceLock<RendererChoice> = OnceLock::new();
+
+/// NEXUS: the renderer chosen in the app's settings (`cpu`: WARP; otherwise automatic), given
+/// before the devices are made, that is before the platform starts. `NEXUS_RENDERER`, when set,
+/// still decides (checking the CPU path on a PC that has a GPU). Too late, once chosen: the next
+/// start uses it.
+pub fn use_renderer_setting(cpu: bool) {
+    let choice = match std::env::var("NEXUS_RENDERER") {
+        Ok(value) => RendererChoice::parse(Some(&value)),
+        Err(_) if cpu => RendererChoice::Cpu,
+        Err(_) => RendererChoice::Auto,
+    };
+    if CHOICE.set(choice).is_ok() {
+        log::info!("renderer: {choice:?}");
     }
 }
 

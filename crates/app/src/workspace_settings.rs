@@ -31,7 +31,8 @@ use crate::keynav::KeyStop;
 use crate::scrollbar::ScrollbarDrag;
 use crate::settings::{
     Accent, CustomColors, DarkShade, Density, FolderOrder, Language, LastTabAction, Material, NavScope,
-    NewTabAction, Settings, SettingsStore, SortBy, StartLocation, TabLayout, ThemeMode, Tint,
+    NewTabAction, Renderer, Settings, SettingsStore, SortBy, StartLocation, TabLayout, ThemeMode,
+    Tint,
 };
 use crate::text_input::{InputEvent, TextInput};
 use crate::theme::{self, UiFont as _};
@@ -1945,6 +1946,22 @@ impl Workspace {
                 }),
             ),
         ];
+        // NEXUS: the renderer for the next start (ADR-0002), in a group of its own below.
+        let renderer = card(
+            Icon::Window,
+            t!("settings.renderer"),
+            Some(t!("settings.renderer_desc")),
+            choice(
+                "renderer",
+                &[
+                    (Renderer::Auto, t!("renderer.auto")),
+                    (Renderer::Cpu, t!("renderer.cpu")),
+                ],
+                s.renderer,
+                |st, v| st.renderer = v,
+                ui,
+            ),
+        );
         // The installer made its own Start menu shortcut; Arke's would only duplicate it.
         if crate::update::installed_by_setup() {
             startup.remove(0);
@@ -2065,7 +2082,8 @@ impl Workspace {
             ],
         );
         search::page(STARTUP);
-        let startup = regroup(startup, &[(None, &[3, 4, 5, 6, 7, 0, 1, 2])]);
+        let mut startup = regroup(startup, &[(None, &[3, 4, 5, 6, 7, 0, 1, 2])]);
+        startup.push(group(Some(t!("settings.group_display")), vec![renderer]));
         search::page(ABOUT);
         let about = vec![about_header(), group(None, about)];
         search::page(CONTEXT_MENU);
