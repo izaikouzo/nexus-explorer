@@ -80,6 +80,11 @@ impl Privacy {
         self.access.as_ref().is_none_or(|access| access.can_reach(dir))
     }
 
+    /// Nexus: folders whose descriptor couldn't be read so far (not listed for the user).
+    pub(crate) fn unreadable(&self) -> usize {
+        self.access.as_ref().map_or(0, crate::access::Access::unreadable)
+    }
+
     pub(crate) fn allows(&self, path: &Path) -> bool {
         let Some(profiles) = &self.profiles else {
             return true;

@@ -772,6 +772,9 @@ pub(crate) fn read_mft(
     Some(table)
 }
 
+/// Nexus: how many of the folders the user can't list are named in the log.
+const CLOSED_LOGGED: usize = 10;
+
 /// Lists breadth-first from the root: parents always come before children, and siblings are
 /// contiguous (Arke's build folder detection looks at siblings). Nothing is sent from inside
 /// folders Arke doesn't descend into ([`arke_core::index::descends_into`]), such as other users'
@@ -788,6 +791,9 @@ pub(crate) fn listing(
     let mut queue: VecDeque<(u32, u32, PathBuf)> = VecDeque::new();
     queue.push_back((ROOT, LISTED_ROOT, root.to_path_buf()));
     let mut next: u32 = 0;
+    // Nexus: folders the user can't list, for the log.
+    let mut closed: Vec<PathBuf> = Vec::new();
+    let mut closed_count = 0usize;
     while let Some((dir, dir_ix, dir_path)) = queue.pop_front() {
         match visited.get_mut(dir as usize) {
             Some(seen) if !*seen => *seen = true,
@@ -811,11 +817,15 @@ pub(crate) fn listing(
                 let path = dir_path.join(text);
                 // Another user's profile, or (Nexus) a folder the user can't list: the folder
                 // itself is listed, its contents aren't.
-                if arke_core::index::descends_into(&entry)
-                    && privacy.allows(&path.join("x"))
-                    && privacy.can_list(&path, info.security_id)
-                {
-                    queue.push_back((name.file, ix, path));
+                if arke_core::index::descends_into(&entry) && privacy.allows(&path.join("x")) {
+                    if privacy.can_list(&path, info.security_id) {
+                        queue.push_back((name.file, ix, path));
+                    } else {
+                        if closed.len() < CLOSED_LOGGED {
+                            closed.push(path);
+                        }
+                        closed_count += 1;
+                    }
                 }
             }
             let listed = Listed {
@@ -830,6 +840,14 @@ pub(crate) fn listing(
                 return false;
             }
         }
+    }
+    if closed_count > 0 {
+        log::info!(
+            "{}: {closed_count} folders the user can't list sent by name only ({} whose \
+             descriptor couldn't be read), e.g. {closed:?}",
+            root.display(),
+            privacy.unreadable()
+        );
     }
     true
 }

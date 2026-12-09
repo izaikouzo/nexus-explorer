@@ -39,6 +39,8 @@ pub(crate) struct Access {
     by_id: Mutex<HashMap<u32, bool>>,
     /// Folder path (lowercase) to whether the user may list it, for changes.
     by_path: Mutex<HashMap<PathBuf, bool>>,
+    /// Checks that failed because the descriptor couldn't be read (counted as not allowed).
+    unreadable: std::sync::atomic::AtomicUsize,
 }
 
 impl Access {
@@ -48,7 +50,13 @@ impl Access {
             token,
             by_id: Mutex::new(HashMap::new()),
             by_path: Mutex::new(HashMap::new()),
+            unreadable: std::sync::atomic::AtomicUsize::new(0),
         }
+    }
+
+    /// How many folders' descriptors couldn't be read so far (each counted as not allowed).
+    pub(crate) fn unreadable(&self) -> usize {
+        self.unreadable.load(std::sync::atomic::Ordering::Relaxed)
     }
 
     /// Whether the user may list folder `dir`, whose MFT security id is `security_id` (0 when
@@ -60,7 +68,7 @@ impl Access {
         if let Some(&known) = self.by_id.lock().get(&security_id) {
             return known;
         }
-        let allowed = may_list(self.token.0, dir);
+        let allowed = self.check(dir);
         self.by_id.lock().insert(security_id, allowed);
         allowed
     }
@@ -79,7 +87,7 @@ impl Access {
         if let Some(&known) = self.by_path.lock().get(&key) {
             return known;
         }
-        let allowed = may_list(self.token.0, dir);
+        let allowed = self.check(dir);
         let mut by_path = self.by_path.lock();
         if by_path.len() >= PATHS_MAX {
             by_path.clear();
@@ -89,13 +97,20 @@ impl Access {
     }
 }
 
-/// `AccessCheck` of `dir`'s security descriptor for `token`. Anything that can't be read or
-/// checked counts as not allowed: sending less is the safe side, and the folder's name is still
-/// sent.
-fn may_list(token: HANDLE, dir: &Path) -> bool {
-    let Some(sd) = file_security(dir) else {
-        return false;
-    };
+impl Access {
+    fn check(&self, dir: &Path) -> bool {
+        let Some(sd) = file_security(dir) else {
+            self.unreadable
+                .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            return false;
+        };
+        may_list(self.token.0, &sd)
+    }
+}
+
+/// `AccessCheck` of security descriptor `sd` for `token`. Anything that can't be checked counts
+/// as not allowed: sending less is the safe side, and the folder's name is still sent.
+fn may_list(token: HANDLE, sd: &[u64]) -> bool {
     let mapping = GENERIC_MAPPING {
         GenericRead: FILE_GENERIC_READ.0,
         GenericWrite: FILE_GENERIC_WRITE.0,
