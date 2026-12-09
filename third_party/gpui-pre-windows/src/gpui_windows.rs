@@ -49,6 +49,6 @@ pub use window::set_popup_mouse_passthrough;
 // Arke: Windows' modal drag loop runs inside event dispatch (see `begin_modal_drag`).
 pub use window::{ModalDragGuard, begin_modal_drag};
 // Arke: the integration API's `WM_COPYDATA` channel and window classes (see `window.rs`).
-pub use window::{COPYDATA_ID, set_copydata_handler};
+pub use window::{COPYDATA_ID, POPUP_CLASS, WINDOW_CLASS, set_copydata_handler};
 
 pub(crate) use windows::Win32::Foundation::HWND;

@@ -88,8 +88,9 @@ pub(crate) const VERSION: u64 = 1;
 /// Past that the path is taken as it is, and opening it shows what went wrong.
 const PROBE_TIMEOUT: Duration = Duration::from_millis(500);
 
-/// The class of Arke's normal windows (`third_party/gpui-pre-windows`).
-const WINDOW_CLASS: &str = "NexusExplorerWindow";
+/// The class of Arke's normal windows, as `third_party/gpui-pre-windows` registers it. Named in
+/// one place only: a copy here was once renamed on its own, and `state` then found no window.
+use gpui_windows::WINDOW_CLASS;
 
 // ─── Requests
 
@@ -1177,6 +1178,15 @@ mod tests {
         for command in value["commands"].as_array().unwrap() {
             assert!(!command["name"].as_str().unwrap().is_empty());
         }
+    }
+
+    #[test]
+    fn windows_are_looked_up_by_the_class_they_are_made_with_and_documented_under() {
+        // `state` keeps only windows of this class; a different spelling here once made it
+        // answer with no windows while Nexus was open.
+        assert_eq!(WINDOW_CLASS, "ArkeWindow");
+        let docs = include_str!("../../../docs/integration.md");
+        assert!(docs.contains(&format!("ahk_class {WINDOW_CLASS}")));
     }
 
     #[test]

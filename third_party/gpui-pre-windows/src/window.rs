@@ -1623,25 +1623,28 @@ enum WindowOpenState {
 }
 
 /// Arke: the class of normal windows, which other programs find Arke's windows by
-/// (`ahk_class ArkeWindow`). Upstream registers every window as `Zed::Window`.
-const WINDOW_CLASS_NAME: PCWSTR = w!("ArkeWindow");
+/// (`ahk_class ArkeWindow`). Upstream registers every window as `Zed::Window`. The integration
+/// API looks its own windows up by this name, so it is public and the only place it is spelled.
+pub const WINDOW_CLASS: &str = "ArkeWindow";
 /// Arke: the class of every other kind (menus, tooltips, dialogs), so a search for
 /// `ArkeWindow` never lands on a popup.
-const POPUP_CLASS_NAME: PCWSTR = w!("ArkeWindow.Popup");
+pub const POPUP_CLASS: &str = "ArkeWindow.Popup";
+
+/// Arke: [`WINDOW_CLASS`] and [`POPUP_CLASS`] as the null-terminated UTF-16 Windows takes.
+static CLASS_NAMES: std::sync::LazyLock<[Vec<u16>; 2]> = std::sync::LazyLock::new(|| {
+    [WINDOW_CLASS, POPUP_CLASS].map(|name| name.encode_utf16().chain([0]).collect())
+});
 
 /// Arke: the class a window of `kind` is made with.
 fn window_class_for(kind: &WindowKind) -> PCWSTR {
-    if matches!(kind, WindowKind::Normal) {
-        WINDOW_CLASS_NAME
-    } else {
-        POPUP_CLASS_NAME
-    }
+    let index = if matches!(kind, WindowKind::Normal) { 0 } else { 1 };
+    PCWSTR(CLASS_NAMES[index].as_ptr())
 }
 
 fn register_window_class(icon_handle: HICON) {
     static ONCE: Once = Once::new();
     ONCE.call_once(|| {
-        for class in [WINDOW_CLASS_NAME, POPUP_CLASS_NAME] {
+        for class in CLASS_NAMES.iter() {
             let wc = WNDCLASSW {
                 lpfnWndProc: Some(window_procedure),
                 hIcon: icon_handle,
