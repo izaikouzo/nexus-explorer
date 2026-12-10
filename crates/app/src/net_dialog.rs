@@ -699,13 +699,17 @@ pub(crate) fn button(
         .rounded(theme::r_8())
         .cursor_pointer()
         .when(primary, |d| {
-            d.bg(theme::signal()).text_color(theme::on_signal())
+            d.bg(theme::signal())
+                .text_color(theme::on_signal())
+                .hover(|s| s.opacity(0.9))
         })
         .when(!primary, |d| {
             d.border_1()
                 .border_color(theme::line_strong())
                 .hover(|s| s.bg(theme::wash()))
         })
+        // Pressed reads apart from hover, as Windows buttons do (Nexus).
+        .active(|s| s.opacity(0.8))
         .child(text)
 }
 

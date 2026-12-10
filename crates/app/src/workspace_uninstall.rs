@@ -114,6 +114,7 @@ fn dialog_button(
                 .border_color(theme::line_strong())
                 .hover(|s| s.bg(theme::wash()))
         })
+        .active(|s| s.opacity(0.8))
         .child(label)
 }
 

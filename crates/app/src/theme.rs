@@ -1556,9 +1556,74 @@ pub(crate) fn signal_wash() -> Rgba {
     };
     alpha(signal(), strength)
 }
-/// Keyboard cursor and focus rings.
+/// Keyboard cursor and focus rings: the accent at [`RING_ALPHA`], or stronger where that would
+/// fall below [`RING_CONTRAST`] on the paper or the frame (the light theme), so the ring is seen.
 pub(crate) fn signal_line() -> Rgba {
-    alpha(signal(), 0.55)
+    let signal = signal();
+    let palette = p();
+    let key = [signal, palette.surface, palette.ground].map(pack);
+    RING.with(|cache| {
+        let (cached, a) = cache.get();
+        if cached == key {
+            return alpha(signal, a);
+        }
+        let a = ring_alpha(signal, palette);
+        cache.set((key, a));
+        alpha(signal, a)
+    })
+}
+
+thread_local! {
+    /// The last ring strength worked out, by the colors it was worked out for.
+    static RING: std::cell::Cell<([u32; 3], f32)> = const { std::cell::Cell::new(([u32::MAX; 3], RING_ALPHA)) };
+}
+
+/// Accent strength of focus rings where it already stands out.
+const RING_ALPHA: f32 = 0.55;
+/// Least contrast of a focus ring against what is next to it (WCAG 1.4.11, non-text contrast).
+const RING_CONTRAST: f32 = 3.0;
+
+/// The least accent strength, from [`RING_ALPHA`] up, whose ring reaches [`RING_CONTRAST`] on both
+/// the paper and the frame.
+fn ring_alpha(signal: Rgba, palette: &Palette) -> f32 {
+    let mut a = RING_ALPHA;
+    while a < 1.
+        && [palette.surface, palette.ground]
+            .iter()
+            .any(|&bg| contrast(alpha(signal, a), bg) < RING_CONTRAST)
+    {
+        a = (a + 0.01).min(1.);
+    }
+    a
+}
+
+/// (Nexus) A status color (git state letters and the like) as drawn as small text: unchanged where it
+/// already reads at 4.5:1 on the paper, the frame and a selected row; otherwise only its
+/// lightness moves (toward the text color) until it does.
+pub(crate) fn status_text(color: Rgba) -> Rgba {
+    let palette = p();
+    let selected = mix(palette.surface, signal(), signal_wash().a);
+    legible_text(color, palette, selected)
+}
+
+fn legible_text(color: Rgba, palette: &Palette, selected: Rgba) -> Rgba {
+    let reads = |c: Rgba| {
+        [palette.surface, palette.ground, selected]
+            .iter()
+            .all(|&bg| contrast(c, bg) >= 4.5)
+    };
+    if reads(color) {
+        return color;
+    }
+    let (mut l, c, h) = to_oklch(color);
+    let step = if luminance(palette.surface) < 0.2 { 0.005 } else { -0.005 };
+    loop {
+        l += step;
+        let candidate = in_gamut(l, c, h);
+        if reads(candidate) || !(0.02..=0.98).contains(&l) {
+            return candidate;
+        }
+    }
 }
 /// Text selection.
 pub(crate) fn text_selection() -> Rgba {
@@ -2147,6 +2212,59 @@ mod tests {
                 );
             }
         }
+    }
+
+    /// Focus rings and the keyboard cursor stand out from the paper and the frame (3:1, WCAG 1.4.11)
+    /// with every palette, color scheme and accent, and keep Arke's strength where it already did.
+    #[test]
+    fn focus_rings_stand_out_everywhere() {
+        let mut palettes: Vec<&Palette> = vec![&LIGHT, &DARK, &GRAY];
+        palettes.extend(SCHEME_PALETTES.iter().flat_map(|&(l, d)| [l, d]));
+        let mut accents: Vec<u32> = ACCENT_PRESETS.iter().map(|&(_, c)| c).collect();
+        accents.extend((0..12).map(|i| accent_from_hue(i as f32 * 30.)));
+        for palette in palettes {
+            let mut signals = vec![palette.signal];
+            signals.extend(accents.iter().map(|&c| accent_for(hex(c), palette).0));
+            for signal in signals {
+                let ring = alpha(signal, ring_alpha(signal, palette));
+                for bg in [palette.surface, palette.ground] {
+                    assert!(
+                        contrast(ring, bg) >= RING_CONTRAST,
+                        "ring {:06x}: {:.2}",
+                        pack(signal),
+                        contrast(ring, bg)
+                    );
+                }
+            }
+        }
+        assert_eq!(ring_alpha(DARK.signal, &DARK), RING_ALPHA, "dark keeps Arke's ring");
+        assert!(ring_alpha(LIGHT.signal, &LIGHT) > RING_ALPHA, "light is lifted to be seen");
+    }
+
+    /// Git state letters read as text (4.5:1) on the paper, the frame and a selected row in every
+    /// palette and scheme; colors that already do are left as they are.
+    #[test]
+    fn status_letters_read_on_selected_rows() {
+        let mut palettes: Vec<&Palette> = vec![&LIGHT, &DARK, &GRAY];
+        palettes.extend(SCHEME_PALETTES.iter().flat_map(|&(l, d)| [l, d]));
+        for palette in palettes {
+            let selected = mix(palette.surface, palette.signal, palette.a_signal_wash);
+            for color in [palette.danger, palette.synced, palette.diff_changed, palette.diff_unique] {
+                let shown = legible_text(color, palette, selected);
+                for bg in [palette.surface, palette.ground, selected] {
+                    assert!(
+                        contrast(shown, bg) >= 4.5,
+                        "{:06x} on {:06x}: {:.2}",
+                        pack(color),
+                        pack(bg),
+                        contrast(shown, bg)
+                    );
+                }
+            }
+        }
+        let fine = DARK.synced;
+        let selected = mix(DARK.surface, DARK.signal, DARK.a_signal_wash);
+        assert_eq!(pack(legible_text(fine, &DARK, selected)), pack(fine));
     }
 
     /// Selected rows stand out from the paper the same with any preset accent as with Arke orange.

@@ -2971,6 +2971,8 @@ pub(crate) fn ghost_button_turned(
         .when(enabled, |d| {
             d.cursor_pointer()
                 .hover(|s| s.bg(theme::wash_strong()))
+                // Pressed: lighter than hover, like Windows' subtle buttons (Nexus).
+                .active(|s| s.bg(theme::wash()))
                 .toolbar_button(id, on_click)
         })
         .child(
@@ -4187,7 +4189,7 @@ fn git_badge(state: crate::git_status::FileState) -> gpui::Div {
         .flex_none()
         .text_size(theme::fs_11())
         .font_weight(theme::FW_STRONG)
-        .text_color(color)
+        .text_color(theme::status_text(color))
         .child(state.letter())
 }
 
