@@ -79,6 +79,7 @@ mod instance;
 mod keynav;
 mod legacy_tools;
 mod localized;
+mod mcp;
 mod media;
 mod media_budget;
 mod menu_order;
@@ -377,6 +378,10 @@ fn main() -> std::process::ExitCode {
             }
         };
         return run_api_cli(json.trim());
+    }
+    // NEXUS: `nexus.exe --mcp`: the MCP server for AI assistants, over stdin/stdout (`mcp.rs`).
+    if args.get(1).map(String::as_str) == Some(mcp::ARG) {
+        return mcp::run(&args[2..]);
     }
     // A Browse button's file dialog, shown in its own process (see `win_picker.rs`).
     if args.get(1).map(String::as_str) == Some(win_picker::PICK_ARG) {

@@ -191,10 +191,10 @@ them. Commands added later that change files are left out the same way.
 
 ## AI assistants (MCP)
 
-`tools/nexus-mcp/nexus-mcp.ps1` is a Model Context Protocol server for AI assistants (Claude
-Desktop, Claude Code and other MCP clients). It only passes requests to this API, so the same
-limits hold: nothing that changes files, nothing over the network. It gives the assistant four
-tools: `nexus_state`, `nexus_open`, `nexus_commands` and `nexus_run`.
+`nexus.exe --mcp` is a Model Context Protocol server for AI assistants (Claude Desktop, Claude
+Code and other MCP clients), over standard input and output. It only passes requests to this
+API, so the same limits hold: nothing that changes files, nothing over the network. It gives the
+assistant four tools: `nexus_state`, `nexus_open`, `nexus_commands` and `nexus_run`.
 
 Claude Desktop, `claude_desktop_config.json`:
 
@@ -202,16 +202,14 @@ Claude Desktop, `claude_desktop_config.json`:
 {
   "mcpServers": {
     "nexus": {
-      "command": "powershell.exe",
-      "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
-               "C:\\path\\to\\nexus-mcp.ps1", "-Exe", "C:\\path\\to\\nexus.exe"]
+      "command": "C:\\path\\to\\nexus.exe",
+      "args": ["--mcp"]
     }
   }
 }
 ```
 
-To check the setup: `powershell -NoProfile -ExecutionPolicy Bypass -File nexus-mcp.ps1 -Exe
-<nexus.exe> -Test` prints the `state` and `commands` replies.
+To check the setup: `nexus.exe --mcp --test` prints the `state` and `commands` replies.
 
 ## Examples
 

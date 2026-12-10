@@ -711,7 +711,8 @@ pub(crate) struct Settings {
     /// Off: every tab keeps its own view and sort, following the defaults until changed.
     pub(crate) remember_folder_views: bool,
     /// Keep running in the background after the last window closes, for faster reopening.
-    /// NEXUS: off by default (no residency unless the user turns it on).
+    /// NEXUS: off in [`Settings::default`] (a file without it, the tests), on for a first run
+    /// ([`Settings::first_run`]).
     pub(crate) keep_running: bool,
     /// Show folders opened from anywhere in Arke instead of File Explorer (`win_takeover.rs`).
     /// Only while Arke runs in the background; needs `keep_running`.
@@ -849,6 +850,7 @@ pub(crate) struct Settings {
     /// "Open with": the apps (exe paths) the user added.
     pub(crate) open_with_extra: Vec<PathBuf>,
     /// Start in the background at Windows sign-in, via a shortcut in the Startup folder (no registry).
+    /// NEXUS: like `keep_running`, on for a first run only.
     pub(crate) autostart: bool,
     /// A shortcut in the Start menu (`%APPDATA%\Microsoft\Windows\Start Menu\Programs\Arke.lnk`),
     /// rewritten at every start so it follows a moved exe. No registry.
@@ -870,6 +872,21 @@ pub(crate) struct Settings {
     pub(crate) window: Option<WindowPlace>,
     /// Last position and size of the Properties window.
     pub(crate) properties_window: Option<PropertiesPlace>,
+}
+
+impl Settings {
+    /// NEXUS: the settings of a first run (no settings file yet): the defaults, plus running in
+    /// the background from Windows sign-in on, so the whole-PC index stays current without a
+    /// catch-up each time a window opens (M08, decided 2026-12-10). No prompt: the guide's last
+    /// step shows both switches on, the tray icon shows Nexus running, and Settings › Startup
+    /// turns them off. An existing settings file keeps whatever it has.
+    pub(crate) fn first_run() -> Self {
+        Self {
+            keep_running: true,
+            autostart: true,
+            ..Self::default()
+        }
+    }
 }
 
 impl Default for Settings {
@@ -1273,7 +1290,12 @@ impl SettingsStore {
                     // A broken file is not a first run: it is kept, and defaults are used.
                     let first_run = loaded.is_none() && !path.exists();
                     // No file (first run) still has to report "loaded" with defaults, otherwise nothing is saved until the next launch.
-                    let _ = tx.send((loaded.unwrap_or_default(), first_run));
+                    let settings = match loaded {
+                        Some(settings) => settings,
+                        None if first_run => Settings::first_run(),
+                        None => Settings::default(),
+                    };
+                    let _ = tx.send((settings, first_run));
                 });
             if spawned.is_ok() {
                 // Wait briefly. The UI thread does not touch the file, it only waits for the background result.
@@ -1852,6 +1874,18 @@ pub(crate) fn parse_export(bytes: &[u8]) -> Result<Settings, BackupError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_first_run_keeps_nexus_running_from_sign_in_and_a_file_keeps_its_own() {
+        let first = Settings::first_run();
+        assert!(first.keep_running && first.autostart && first.tray_icon);
+        assert!(!first.open_folders_in_arke, "taking over File Explorer stays opt-in");
+        let default = Settings::default();
+        assert!(!default.keep_running && !default.autostart);
+        // A file from before, without the fields, stays off.
+        let old: Settings = serde_json::from_str(r#"{"pinned":[]}"#).unwrap();
+        assert!(!old.keep_running && !old.autostart);
+    }
 
     #[test]
     fn the_renderer_is_read_from_the_settings_text_alone() {
