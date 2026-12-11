@@ -100,6 +100,19 @@ const REFOLLOW_WAITS: &[Duration] = &[
 ];
 #[cfg(test)]
 const REFOLLOW_WAITS: &[Duration] = &[Duration::from_millis(10), Duration::from_millis(20)];
+/// (Nexus, K24) With the background service installed, when to ask again for roots it didn't
+/// answer for (just installed and still reading the drive, say): about ten minutes in all, then
+/// folder watching stays until the next start.
+#[cfg(not(test))]
+const JOURNAL_RETRY_WAITS: &[Duration] = &[
+    Duration::from_secs(15),
+    Duration::from_secs(30),
+    Duration::from_secs(60),
+    Duration::from_secs(120),
+    Duration::from_secs(300),
+];
+#[cfg(test)]
+const JOURNAL_RETRY_WAITS: &[Duration] = &[Duration::from_millis(20); 100];
 /// How often to check whether the index is stale while running.
 const REFRESH_CHECK: Duration = Duration::from_mins(10);
 /// A root that couldn't be listed (offline share) is tried again after this.
@@ -244,6 +257,8 @@ pub enum Rebuild {
     LargeMoveIn(usize),
     /// Asked for ("Rebuild" in settings).
     Requested,
+    /// (Nexus) The background service answers for roots it gave no journal position for earlier.
+    JournalBack,
     /// Started again with a saved index of a location without a journal: catch up on changes
     /// made meanwhile (an incremental rewalk, see [`IndexOptions::incremental`]).
     Resumed,
@@ -263,6 +278,7 @@ impl std::fmt::Display for Rebuild {
             Self::TooManyChanges(n) => write!(f, "{n} changes at once"),
             Self::LargeMoveIn(n) => write!(f, "moved-in folder with over {n} items"),
             Self::Requested => f.write_str("requested"),
+            Self::JournalBack => f.write_str("index service answering again"),
             Self::Resumed => f.write_str("catching up on changes made while closed"),
         }
     }
@@ -329,6 +345,9 @@ struct Shared {
     watchers: Mutex<Vec<Box<dyn Send>>>,
     /// Whether each root uses the journal (same order as `opts.roots`).
     journaled: Mutex<Vec<bool>>,
+    /// (Nexus) Asking the service again for roots it didn't answer for (see
+    /// [`Shared::retry_journal_later`]).
+    journal_retry: AtomicBool,
     /// Active journal followers (restarted from the new position after a rebuild).
     followers: Mutex<Vec<Box<dyn Send>>>,
     /// Number of roots caught up with the journal.
@@ -450,6 +469,7 @@ impl IndexService {
             draining: AtomicBool::new(false),
             watchers: Mutex::new(Vec::new()),
             journaled: Mutex::new(Vec::new()),
+            journal_retry: AtomicBool::new(false),
             followers: Mutex::new(Vec::new()),
             live: std::sync::atomic::AtomicUsize::new(0),
             caught_up: Mutex::new(Vec::new()),
@@ -477,6 +497,7 @@ impl IndexService {
                 }
                 let resume = shared.choose_sources();
                 shared.watch_roots(&weak);
+                shared.retry_journal_later();
                 match resume {
                     // Journal available and the saved position still connects: replay changes from
                     // while we were closed, no rewalk.
@@ -1252,7 +1273,91 @@ impl Shared {
                 }
             }
             self.watch_roots_at(&Arc::downgrade(self), &fallback);
+            self.retry_journal_later();
         }
+    }
+
+    /// (Nexus, K24) The background service is installed but gave no position for some roots
+    /// (just installed and still reading the drive, or restarting): they are watched meanwhile,
+    /// and the service is asked again a few times ([`JOURNAL_RETRY_WAITS`]). Once it answers, they
+    /// go back to the journal through a rebuild (it reads the drive's MFT, seconds) instead of
+    /// staying watched, shown as installed but not live, until Nexus starts again.
+    fn retry_journal_later(self: &Arc<Self>) {
+        if self.opts.journal.is_none() || !self.has_unjournaled() {
+            return;
+        }
+        if self.journal_retry.swap(true, Ordering::AcqRel) {
+            return;
+        }
+        let weak = Arc::downgrade(self);
+        let spawned = std::thread::Builder::new()
+            .name("arke-index-journal-retry".into())
+            .spawn(move || {
+                for wait in JOURNAL_RETRY_WAITS {
+                    std::thread::sleep(*wait);
+                    let Some(shared) = weak.upgrade() else { return };
+                    if shared.stopped.load(Ordering::Relaxed) {
+                        return;
+                    }
+                    if shared.journal_back(&weak) {
+                        shared.journal_retry.store(false, Ordering::Release);
+                        return;
+                    }
+                }
+                if let Some(shared) = weak.upgrade() {
+                    log::info!(
+                        "global search: index service gave no journal position, folders stay watched"
+                    );
+                    shared.journal_retry.store(false, Ordering::Release);
+                }
+            });
+        if spawned.is_err() {
+            self.journal_retry.store(false, Ordering::Release);
+        }
+    }
+
+    /// Asks the service for the roots not on the journal; those it answers for go back to it
+    /// (watched again without them, then rebuilt). Whether there is nothing left to ask.
+    fn journal_back(self: &Arc<Self>, weak: &Weak<Self>) -> bool {
+        let Some(journal) = self.opts.journal.clone() else {
+            return true;
+        };
+        let missing: Vec<usize> = {
+            let journaled = self.journaled.lock();
+            (0..self.opts.roots.len())
+                .filter(|&i| !journaled.get(i).copied().unwrap_or(false))
+                .collect()
+        };
+        if missing.is_empty() {
+            return true;
+        }
+        let back: Vec<usize> = missing
+            .into_iter()
+            .filter(|&i| journal.cursor(&self.opts.roots[i]).is_some())
+            .collect();
+        if back.is_empty() {
+            return false;
+        }
+        {
+            let mut journaled = self.journaled.lock();
+            journaled.resize(self.opts.roots.len(), false);
+            for &i in &back {
+                journaled[i] = true;
+            }
+        }
+        log::info!(
+            "global search: index service answers for {}, following its journal",
+            back.iter()
+                .filter_map(|&i| self.opts.roots.get(i))
+                .map(|r| r.display().to_string())
+                .collect::<Vec<_>>()
+                .join(", ")
+        );
+        // Watch only what stays off the journal; the rebuild records the positions and follows.
+        self.watchers.lock().clear();
+        self.watch_roots(weak);
+        self.request_build(Rebuild::JournalBack);
+        true
     }
 
     /// Follows the journal of root `i` from `cursor`; its events go to [`Self::on_journal`].
@@ -3696,6 +3801,40 @@ mod tests {
         wait("live again", || svc.status().live);
         assert_eq!(fs.read_dir_calls(), walked, "nothing walked again");
         assert_eq!(svc.rebuilds(), rebuilds, "no rebuild");
+        drop(svc);
+    }
+
+    /// K24 (Nexus): the background service gave no journal position at start (just installed,
+    /// still reading the drive): the drive is watched meanwhile, and once the service answers it
+    /// is followed through the journal (live) without restarting.
+    #[test]
+    fn a_service_that_answers_late_is_followed_once_it_does() {
+        let (_, cache, _tmp) = temp_cache("late");
+        let fs = FakeFs::new();
+        let a = Path::new(r"C:\a");
+        fs.insert_dir(
+            a,
+            vec![Entry::new("old-report.txt", EntryKind::File, 1, None, 0)],
+        );
+        let journal = FakeJournal::new(1);
+        journal.set_answering(false);
+        let svc = IndexService::start(
+            Arc::clone(&fs) as Arc<dyn Fs>,
+            journal_opts(&cache, &journal),
+            || {},
+        );
+        wait("first build", || ready(&svc));
+        assert!(!svc.status().live, "not live while the service doesn't answer");
+        assert_eq!(journal.follow_calls(), 0);
+
+        journal.set_answering(true);
+        wait("following the journal", || journal.follow_calls() > 0);
+        wait("live", || ready(&svc) && svc.status().live);
+        fs.add_file(a, "later-report.txt", 1);
+        journal.push(a.join("later-report.txt"), false);
+        wait("a change through the journal", || {
+            found(&svc, "later-report").len() == 1
+        });
         drop(svc);
     }
 

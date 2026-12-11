@@ -156,6 +156,8 @@ mod fake {
         /// Listings returned by [`Journal::list`] (none means unsupported).
         listings: Vec<(PathBuf, Vec<Listed>)>,
         list_calls: usize,
+        /// [`Journal::cursor`] gives no position (the service isn't answering yet).
+        silent: bool,
     }
 
     impl FakeJournal {
@@ -247,6 +249,11 @@ mod fake {
         pub fn list_calls(&self) -> usize {
             self.state.lock().list_calls
         }
+
+        /// Whether [`Journal::cursor`] gives a position (a service just installed doesn't yet).
+        pub fn set_answering(&self, on: bool) {
+            self.state.lock().silent = !on;
+        }
     }
 
     impl Journal for FakeJournal {
@@ -271,6 +278,9 @@ mod fake {
 
         fn cursor(&self, _root: &Path) -> Option<Cursor> {
             let s = self.state.lock();
+            if s.silent {
+                return None;
+            }
             Some(Cursor {
                 journal: s.journal,
                 usn: s.next,
