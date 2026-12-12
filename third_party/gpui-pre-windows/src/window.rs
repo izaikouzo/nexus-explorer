@@ -792,7 +792,16 @@ impl PlatformWindow for WindowsWindow {
             if let Err(err) = GetCursorPos(&mut point) {
                 log::debug!("no cursor position: {err}");
             }
-            ScreenToClient(self.0.hwnd, &mut point).ok().log_err();
+            // A window being closed is asked once more after its handle is gone: not an error
+            // either (Nexus: logged as one on every close, so on every close of the last window
+            // with Nexus kept running).
+            if let Err(err) = ScreenToClient(self.0.hwnd, &mut point).ok() {
+                if IsWindow(Some(self.0.hwnd)).as_bool() {
+                    log::error!("cursor position in the window: {err}");
+                } else {
+                    log::debug!("cursor position in a closed window: {err}");
+                }
+            }
             point
         };
         logical_point(point.x as f32, point.y as f32, scale_factor)

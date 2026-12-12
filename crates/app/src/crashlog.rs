@@ -58,6 +58,17 @@ impl Write for Lines {
     }
 }
 
+/// (Nexus) What a log line names as its source: the target, or for a line without one the file
+/// and line it was logged from (GPUI's `log_err` outside a `crates/` folder), so such an error
+/// can be found.
+fn source_of(target: &str, file: Option<&str>, line: Option<u32>) -> String {
+    if !target.is_empty() {
+        return format!(" {target}");
+    }
+    file.map(|file| format!(" {file}:{}", line.unwrap_or(0)))
+        .unwrap_or_default()
+}
+
 /// GPUI errors that only mean a window closed a moment before GPUI got to it: every menu (a
 /// window of its own) that closes logs one. They aren't problems, but as ERROR lines they fill
 /// the log and every problem report with what reads like a fault.
@@ -112,6 +123,18 @@ pub(crate) fn init() {
     let mut builder =
         env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("info"));
     builder.format_timestamp_millis();
+    // (Nexus) The default layout, except that a line with no target (GPUI's `log_err`, whose
+    // caller lies outside a `crates/` folder) names its source file and line instead of nothing.
+    builder.format(|buf, record| {
+        let at = source_of(record.target(), record.file(), record.line());
+        writeln!(
+            buf,
+            "[{} {:<5}{at}] {}",
+            buf.timestamp_millis(),
+            record.level(),
+            record.args()
+        )
+    });
     // The PDF parser logs every oddity of the files a content search reads.
     if std::env::var_os("RUST_LOG").is_none() {
         builder.filter_module("lopdf", log::LevelFilter::Off);
@@ -336,6 +359,24 @@ mod tests {
         assert!(!flush_queue(&tx, Duration::from_millis(20)));
         drop(rx);
         assert!(!flush_queue(&tx, Duration::from_millis(20)));
+    }
+
+    #[test]
+    fn a_line_without_a_target_names_where_it_was_logged() {
+        assert_eq!(source_of("nexus::resident", Some("a.rs"), Some(3)), " nexus::resident");
+        assert_eq!(
+            source_of("", Some(r"third_party\gpui-pre-windows\src\window.rs"), Some(721)),
+            r" third_party\gpui-pre-windows\src\window.rs:721"
+        );
+        assert_eq!(source_of("", None, None), "");
+        // The noise filter still finds GPUI's closed-window lines with their place in them.
+        assert!(is_noise(
+            format!(
+                "[2026-12-12T01:00:00.000Z ERROR{}] scheduling follow-up frame for window WindowId(2v1): window not found\n",
+                source_of("", Some("w.rs"), Some(9))
+            )
+            .as_bytes()
+        ));
     }
 
     #[test]
