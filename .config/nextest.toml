@@ -17,6 +17,8 @@ slow-timeout = { period = "10s", terminate-after = 3 }
 # at a time. Add others to the filter.
 [test-groups]
 heavy = { max-threads = 2 }
+# (Nexus) Tests that ask Windows' Restart Manager who holds a file, one at a time (see below).
+restart-manager = { max-threads = 1 }
 
 [[profile.default.overrides]]
 filter = 'package(arke-core) & test(overflowing_watch_asks_for_a_rescan_and_keeps_watching)'
@@ -34,4 +36,20 @@ retries = 3
 # the last, so it is slow when the whole suite runs at once.
 [[profile.default.overrides]]
 filter = 'test(purge_bin_empties_a_very_deep_folder_on_a_small_stack)'
+slow-timeout = { period = "30s", terminate-after = 4 }
+
+# (Nexus) Tests that ask Windows' Restart Manager which process holds a file. Its sessions are
+# shared by the whole system and wait on each other: alone each takes 1-3 s, but under the full
+# suite several at once took 15-26 s each and, with the PC busy, ran past the limit (9 of them in
+# one run on 2026-12-12). One at a time, with more time.
+[[profile.default.overrides]]
+filter = 'package(arke-app) & (test(/^win_inuse::/) | test(/^win_purge::tests::purge_(bin_|reports_locked_)/) | test(/^win_fileops::tests::recycle_(keeps_going|progress_counts)/))'
+test-group = 'restart-manager'
+slow-timeout = { period = "30s", terminate-after = 4 }
+
+# (Nexus) Tests that start a child process of the test binary, render PDF pages through Windows or
+# walk every Settings control: 15-29 s under the full suite even when nothing is wrong, too close
+# to the 30 s limit (two ran past it on a busy PC on 2026-12-12).
+[[profile.default.overrides]]
+filter = 'package(arke-app) & (test(=crashlog::tests::a_panic_that_ends_the_process_leaves_its_lines_in_the_file) | test(=tests::a11y_tree::tab_reaches_every_settings_control) | test(=win_pdf::tests::renders_pages_with_windows))'
 slow-timeout = { period = "30s", terminate-after = 4 }
