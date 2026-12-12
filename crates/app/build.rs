@@ -111,11 +111,11 @@ fn delay_load() {
 }
 
 fn main() {
-    // Arke uses Windows APIs throughout: say so up front instead of failing deep in the build.
+    // Nexus uses Windows APIs throughout: say so up front instead of failing deep in the build.
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") {
         println!(
-            "cargo::error=Arke builds for Windows only for now. See \"Will there be a Linux or \
-             macOS version?\" in the README: https://github.com/Koimsurai/Arke#faq"
+            "cargo::error=Nexus builds for Windows only. See \"Building from source\" in the \
+             README: https://github.com/izaikouzo/nexus-explorer#building-from-source"
         );
         return;
     }

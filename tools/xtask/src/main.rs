@@ -23,6 +23,9 @@
 //!                                                 MINISIGN_SECRET_KEY (.minisig)
 //! cargo xtask sign-check                          check that MINISIGN_SECRET_KEY is the key whose
 //!                                                 public half Arke has, without releasing
+//! cargo xtask keygen <secret-key-file>            (Nexus) make a new update signing key: the secret
+//!                                                 half goes to the file (outside the repository),
+//!                                                 the public half replaces the keys in update_sig.rs
 //! ```
 //!
 //! Both architectures are built unless `--arch` picks one: `nexus-<version>.exe` (x64) and
@@ -638,6 +641,125 @@ fn cmd_sign_check() -> Result<()> {
     Ok(())
 }
 
+/// (Nexus) `cargo xtask keygen <secret-key-file>`: a new update signing key of Nexus's own. The
+/// secret half is written to the file, which must be outside the repository and must not exist
+/// yet; its whole text is what goes into the `MINISIGN_SECRET_KEY` repository secret. The public
+/// half becomes the only key in `KEYS`, so upstream Arke's key is no longer trusted. Nothing is
+/// printed but the public key: the secret never reaches a log.
+fn cmd_keygen(args: &[String]) -> Result<()> {
+    let out = args
+        .first()
+        .map(PathBuf::from)
+        .context("usage: cargo xtask keygen <secret-key-file>")?;
+    ensure!(out.is_absolute(), "give the key file as a full path");
+    let repo = root();
+    ensure!(
+        !inside(&out, &repo),
+        "the secret key must not be inside the repository ({})",
+        repo.display()
+    );
+    ensure!(
+        !out.exists(),
+        "{} exists already: keygen never replaces a key file",
+        out.display()
+    );
+    let pair = minisign::KeyPair::generate_unencrypted_keypair()
+        .map_err(|e| anyhow!("making the key: {e}"))?;
+    let text = secret_key_text(&pair.sk)?;
+    // What the secret will hold must read back as the key that signs for the new public key.
+    let back = secret_key_from(&text)?;
+    ensure!(
+        signs_for(&back, &pair.pk),
+        "the key file text doesn't sign for its public key"
+    );
+    let public = pair.pk.to_base64();
+    let keys_file = repo.join(UPDATE_KEYS_FILE);
+    let source = std::fs::read_to_string(&keys_file)
+        .with_context(|| format!("reading {UPDATE_KEYS_FILE}"))?;
+    let updated = with_only_key(&source, &public)?;
+    if let Some(dir) = out.parent() {
+        std::fs::create_dir_all(dir).with_context(|| format!("making {}", dir.display()))?;
+    }
+    {
+        use std::io::Write as _;
+        let mut file = std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&out)
+            .with_context(|| format!("writing {}", out.display()))?;
+        file.write_all(text.as_bytes())
+            .with_context(|| format!("writing {}", out.display()))?;
+    }
+    std::fs::write(&keys_file, updated).with_context(|| format!("writing {UPDATE_KEYS_FILE}"))?;
+    check_key(&back)?;
+    println!("new update key: {public}");
+    println!("secret key written to {} (keep it; never commit it)", out.display());
+    println!("{UPDATE_KEYS_FILE} now trusts this key only");
+    Ok(())
+}
+
+/// Whether `path` is `dir` or under it, ignoring case as Windows does.
+fn inside(path: &Path, dir: &Path) -> bool {
+    let norm = |p: &Path| {
+        p.components()
+            .map(|c| c.as_os_str().to_string_lossy().to_lowercase())
+            .collect::<Vec<_>>()
+    };
+    let (path, dir) = (norm(path), norm(dir));
+    path.len() >= dir.len() && path[..dir.len()] == dir[..]
+}
+
+/// The secret key file's text, as `minisign -G -W` writes it and [`secret_key_from`] reads it.
+fn secret_key_text(key: &minisign::SecretKey) -> Result<String> {
+    Ok(key
+        .to_box(None)
+        .map_err(|e| anyhow!("writing the key: {e}"))?
+        .to_string())
+}
+
+/// Whether `key` makes signatures that `public` accepts.
+fn signs_for(key: &minisign::SecretKey, public: &minisign::PublicKey) -> bool {
+    const PROBE: &[u8] = b"nexus keygen check";
+    minisign::sign(None, key, std::io::Cursor::new(PROBE), None, None).is_ok_and(|signature| {
+        minisign::verify(
+            public,
+            &signature,
+            std::io::Cursor::new(PROBE),
+            true,
+            false,
+            false,
+        )
+        .is_ok()
+    })
+}
+
+/// `source` (update_sig.rs) with its `KEYS` line holding `public` alone.
+fn with_only_key(source: &str, public: &str) -> Result<String> {
+    let mut found = 0;
+    let mut out = String::with_capacity(source.len());
+    for line in source.split_inclusive('\n') {
+        if line.trim_start().starts_with("const KEYS: [&str;") {
+            found += 1;
+            let indent = &line[..line.len() - line.trim_start().len()];
+            let end = if line.ends_with("\r\n") {
+                "\r\n"
+            } else if line.ends_with('\n') {
+                "\n"
+            } else {
+                ""
+            };
+            let _ = write!(out, "{indent}const KEYS: [&str; 1] = [\"{public}\"];{end}");
+        } else {
+            out.push_str(line);
+        }
+    }
+    ensure!(
+        found == 1,
+        "expected one KEYS line in {UPDATE_KEYS_FILE}, found {found}"
+    );
+    Ok(out)
+}
+
 /// Where Arke's update public keys are (`KEYS`).
 const UPDATE_KEYS_FILE: &str = "crates/app/src/update_sig.rs";
 
@@ -920,8 +1042,9 @@ fn main() -> ExitCode {
         Some("publish") => cmd_publish(rest),
         Some("sign-check") => cmd_sign_check(),
         Some("uia-scan") => uia_scan::run(&root(), rest),
+        Some("keygen") => cmd_keygen(rest),
         _ => Err(anyhow!(
-            "usage: cargo xtask <change|status|version|release-version|i18n|licenses|build|publish|sign-check|uia-scan> ..."
+            "usage: cargo xtask <change|status|version|release-version|i18n|licenses|build|publish|sign-check|keygen|uia-scan> ..."
         )),
     };
     match result {
@@ -937,6 +1060,37 @@ fn main() -> ExitCode {
 #[allow(clippy::unwrap_used, reason = "a failing test should stop right there")]
 mod tests {
     use super::*;
+
+    #[test]
+    fn keygen_puts_the_new_key_alone_in_keys() {
+        let source = "//! doc\r\n/// keys\r\nconst KEYS: [&str; 2] = [\"RWold1\", \"RWold2\"];\r\nfn f() {}\r\n";
+        let out = with_only_key(source, "RWnew").unwrap();
+        assert_eq!(
+            out,
+            "//! doc\r\n/// keys\r\nconst KEYS: [&str; 1] = [\"RWnew\"];\r\nfn f() {}\r\n"
+        );
+        assert!(with_only_key("fn f() {}\n", "RWnew").is_err());
+    }
+
+    #[test]
+    fn keygen_text_reads_back_as_the_same_key() {
+        let pair = minisign::KeyPair::generate_unencrypted_keypair().unwrap();
+        let text = secret_key_text(&pair.sk).unwrap();
+        assert!(!text.contains(&pair.pk.to_base64()));
+        let back = secret_key_from(&text).unwrap();
+        assert!(signs_for(&back, &pair.pk));
+        let other = minisign::KeyPair::generate_unencrypted_keypair().unwrap();
+        assert!(!signs_for(&back, &other.pk));
+    }
+
+    #[test]
+    fn keygen_refuses_paths_in_the_repository() {
+        let repo = Path::new(r"E:\nexus\work\nexus");
+        assert!(inside(Path::new(r"E:\nexus\work\nexus\k.key"), repo));
+        assert!(inside(Path::new(r"e:\NEXUS\work\nexus\a\k.key"), repo));
+        assert!(!inside(Path::new(r"E:\nexus\keys\k.key"), repo));
+        assert!(!inside(Path::new(r"E:\nexus\work\nexus2\k.key"), repo));
+    }
 
     #[test]
     fn bumps_follow_cargo_for_zero_versions() {
