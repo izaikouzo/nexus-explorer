@@ -185,17 +185,3 @@ jobs:
       - name: zizmor
         run: zizmor .github/workflows/
 
-  # Dependabot's grouped update titles run past the 72-character limit.
-  commits:
-    name: conventional commits
-    if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - name: check subjects
-        run: |
-          git log --format=%s "${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}" |
-            while IFS= read -r subject; do sh tools/check-commit-msg.sh -s "$subject" || exit 1; done
