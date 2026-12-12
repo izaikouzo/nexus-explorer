@@ -56,6 +56,7 @@ mod i18n;
     reason = "the reading half is for Arke's What's new page (whats_new.rs)"
 )]
 mod notes;
+mod uia_scan;
 
 fn root() -> PathBuf {
     // tools/xtask -> workspace root
@@ -918,8 +919,9 @@ fn main() -> ExitCode {
         Some("build") => cmd_build(rest).map(|_| ()),
         Some("publish") => cmd_publish(rest),
         Some("sign-check") => cmd_sign_check(),
+        Some("uia-scan") => uia_scan::run(&root(), rest),
         _ => Err(anyhow!(
-            "usage: cargo xtask <change|status|version|release-version|i18n|licenses|build|publish|sign-check> ..."
+            "usage: cargo xtask <change|status|version|release-version|i18n|licenses|build|publish|sign-check|uia-scan> ..."
         )),
     };
     match result {
