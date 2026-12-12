@@ -4,16 +4,19 @@ updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: weekly
+      interval: monthly
+    open-pull-requests-limit: 2
     commit-message:
       prefix: ci
-  # cargo-deny catches known advisories; this keeps ordinary versions moving.
+  # cargo-deny catches known advisories. Nexus: no pull requests for ordinary versions (a limit of
+  # 0); dependencies are updated by hand and tested on the real machine. Security updates, if
+  # turned on in the repository settings, still come.
   # gpui-pre is pinned with `=` on purpose (snapshots break API) and is upgraded by hand.
   - package-ecosystem: cargo
     directory: /
     schedule:
-      interval: weekly
-    open-pull-requests-limit: 5
+      interval: monthly
+    open-pull-requests-limit: 0
     # Same wait as `global-min-publish-age` in .cargo/config.toml, which would refuse newer ones
     cooldown:
       default-days: 7
