@@ -230,10 +230,35 @@ mod win {
                 } else {
                     text.strip_prefix(r"\\?\").unwrap_or(&text).to_string()
                 };
-                return Some(std::path::PathBuf::from(plain));
+                return Some(in_spelling_of(std::path::PathBuf::from(plain), hint));
             }
             buf.resize(n + 1, 0);
         }
+    }
+
+    /// `found` (a final path, as the file system spells it) written with `hint`'s folders where
+    /// they are the same folders. The final path has the long names and the stored letter case,
+    /// while the app keeps paths as it was given them, such as a temp folder under a short
+    /// (8.3) name or a folder typed in another case; a file found again must compare equal to
+    /// those paths (its tags are keyed by them).
+    fn in_spelling_of(found: std::path::PathBuf, hint: &Path) -> std::path::PathBuf {
+        let hint_dirs: Vec<(FileKey, &Path)> = hint
+            .ancestors()
+            .skip(1)
+            .filter(|d| !d.as_os_str().is_empty())
+            .filter_map(|d| Some((file_key(d)?, d)))
+            .collect();
+        for dir in found.ancestors().skip(1) {
+            let Some(key) = file_key(dir) else {
+                continue;
+            };
+            if let Some((_, same)) = hint_dirs.iter().find(|(k, _)| *k == key)
+                && let Ok(rest) = found.strip_prefix(dir)
+            {
+                return same.join(rest);
+            }
+        }
+        found
     }
 
     pub(super) fn file_key(path: &Path) -> Option<FileKey> {
@@ -661,5 +686,33 @@ mod tests {
             .unwrap();
         assert_eq!(RealOps.key(&tmp.path().join("b.txt")), Some(before));
         assert!(RealOps.key(&tmp.path().join("a.txt")).is_none());
+    }
+
+    /// A file found again by its identity keeps the folders as the app spelled them (here in
+    /// another letter case; on CI the temp folder is under an 8.3 name), not as the file system
+    /// stores them, so it compares equal to the paths tags are kept under.
+    #[cfg(windows)]
+    #[test]
+    fn a_located_file_keeps_the_spelling_of_its_folders() {
+        let tmp = tempfile::tempdir().unwrap();
+        let stored = tmp.path().join("Folder");
+        std::fs::create_dir(&stored).unwrap();
+        std::fs::create_dir(tmp.path().join("Other")).unwrap();
+        touch(&stored, "a.txt", "A");
+        let key = RealOps.key(&stored.join("a.txt")).unwrap();
+        let spelled = tmp.path().join("FOLDER");
+
+        RealOps
+            .rename_no_replace(&stored.join("a.txt"), &stored.join("z.txt"))
+            .unwrap();
+        let hint = spelled.join("a.txt");
+        assert_eq!(RealOps.locate(key, &hint), Some(spelled.join("z.txt")));
+
+        std::fs::rename(stored.join("z.txt"), tmp.path().join("Other").join("z.txt")).unwrap();
+        assert_eq!(
+            RealOps.locate(key, &hint),
+            Some(tmp.path().join("Other").join("z.txt")),
+            "moved: the folders they share keep the hint's spelling"
+        );
     }
 }
