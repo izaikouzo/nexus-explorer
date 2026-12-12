@@ -550,7 +550,7 @@ fn signing_key() -> Result<minisign::SecretKey> {
     let text = std::env::var("MINISIGN_SECRET_KEY")
         .ok()
         .filter(|t| !t.trim().is_empty())
-        .context("MINISIGN_SECRET_KEY must be set: Arke only installs signed updates")?;
+        .context("MINISIGN_SECRET_KEY must be set: Nexus only installs signed updates")?;
     secret_key_from(&text)
 }
 
@@ -637,7 +637,7 @@ fn check_key(key: &minisign::SecretKey) -> Result<()> {
 /// `cargo xtask sign-check`: the CI secret against the keys built into Arke.
 fn cmd_sign_check() -> Result<()> {
     check_key(&signing_key()?)?;
-    println!("MINISIGN_SECRET_KEY matches the update key built into Arke");
+    println!("MINISIGN_SECRET_KEY matches the update key built into Nexus");
     Ok(())
 }
 
@@ -777,6 +777,11 @@ fn arke_keys() -> Result<Vec<minisign::PublicKey>> {
         "no update keys found in {UPDATE_KEYS_FILE}"
     );
     Ok(keys)
+}
+
+/// (Nexus) The title of the GitHub release: the program's display name, not upstream's.
+fn release_title(version: &str) -> String {
+    format!("Nexus {version}")
 }
 
 /// Release asset name of the notes in `lang`: the English release notes, or the changelog in
@@ -967,7 +972,7 @@ fn cmd_publish(args: &[String]) -> Result<()> {
     uploads.push((root().join("dist").join(LICENSES), LICENSES.to_owned()));
     let body = serde_json::json!({
         "tag_name": format!("v{version}"),
-        "name": format!("Arke {version}"),
+        "name": release_title(&version),
         "body": notes,
         "prerelease": channel != "stable",
     });
@@ -1118,6 +1123,15 @@ mod tests {
         let targets: Vec<&str> = arm.iter().map(|a| a.target).collect();
         assert_eq!(targets, ["aarch64-pc-windows-msvc"]);
         assert!(arches(&args(&["stable", "--arch", "x86"])).is_err());
+    }
+
+    #[test]
+    fn releases_are_titled_nexus() {
+        assert_eq!(release_title("0.10.4"), "Nexus 0.10.4");
+        assert_eq!(
+            release_title("0.11.0-nightly.20261212"),
+            "Nexus 0.11.0-nightly.20261212"
+        );
     }
 
     #[test]
