@@ -69,6 +69,8 @@ mod license_tests {
     fn embeds_the_license_texts() {
         let text = super::THIRD_PARTY_LICENSES;
         assert!(text.starts_with("# Third-party licenses"));
+        // (Nexus) The heading names the program it ships with, not upstream's arke.exe.
+        assert!(text.contains("`nexus.exe`") && !text.contains("`arke.exe`"));
         assert!(text.contains("- gpui-pre "), "GPUI is listed");
         assert!(
             text.contains("Apache License"),
