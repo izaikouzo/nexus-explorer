@@ -1,6 +1,6 @@
 # Release settings read by `cargo xtask`.
 # repo: GitHub repo (owner/name) that hosts releases; builds check it for updates.
-# NEXUS: empty until NEXUS has its own repository and its own update signing key (update_sig.rs
-# still holds upstream Arke's). Upstream's "Koimsurai/Arke" must never go back here: its files
-# are Arke's, not Nexus's.
-repo = ""
+# NEXUS: Nexus's own repository. Its releases are signed with Nexus's own update key (the one in
+# update_sig.rs, made by `cargo xtask keygen`). Upstream's "Koimsurai/Arke" must never go back
+# here: its files are Arke's, not Nexus's.
+repo = "izaikouzo/nexus-explorer"
