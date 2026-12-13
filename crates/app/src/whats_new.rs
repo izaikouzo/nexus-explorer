@@ -1,6 +1,6 @@
 //! What's new: which release notes to show, and when.
 //!
-//! The notes come from the changelogs built into the exe (`CHANGELOG.md`, `.zh-TW.md`,
+//! The notes come from the changelogs built into the exe (`CHANGELOG.md`, `.ja.md`, `.zh-TW.md`,
 //! `.zh-CN.md`), in the UI language, so the page works offline and matches this build exactly. An
 //! RC or nightly build also carries its pending changesets (`build.rs`), since its changes aren't in
 //! the changelogs yet.
@@ -21,8 +21,9 @@ pub(crate) use notes::{Block, Release};
 
 use crate::build_info::{self, Channel};
 
-const CHANGELOGS: [(&str, &str); 3] = [
+const CHANGELOGS: [(&str, &str); 4] = [
     ("en", include_str!("../../../CHANGELOG.md")),
+    ("ja", include_str!("../../../CHANGELOG.ja.md")),
     ("zh-TW", include_str!("../../../CHANGELOG.zh-TW.md")),
     ("zh-CN", include_str!("../../../CHANGELOG.zh-CN.md")),
 ];
@@ -35,17 +36,35 @@ pub(crate) fn notes_lang() -> &'static str {
     match rust_i18n::locale().as_ref() {
         "zh-TW" => "zh-TW",
         "zh-CN" => "zh-CN",
+        "ja" => "ja",
         _ => "en",
     }
 }
 
-/// Released versions in `lang`, newest first.
+/// Released versions in `lang`, newest first. (Nexus) Versions the changelog in `lang` doesn't
+/// have come from the English one: the Japanese changelog starts with Nexus, Arke's history is in
+/// English.
 pub(crate) fn releases(lang: &str) -> Vec<Release> {
     let text = CHANGELOGS
         .iter()
         .find(|(l, _)| *l == lang)
         .map_or(CHANGELOGS[0].1, |(_, t)| t);
-    notes::parse_changelog(text)
+    with_english(
+        notes::parse_changelog(text),
+        notes::parse_changelog(CHANGELOGS[0].1),
+    )
+}
+
+/// `own`, then the versions of `english` that `own` doesn't have, newest first.
+fn with_english(own: Vec<Release>, english: Vec<Release>) -> Vec<Release> {
+    let mut all = own;
+    for release in english {
+        if !all.iter().any(|r| r.version == release.version) {
+            all.push(release);
+        }
+    }
+    all.sort_by_key(|r| std::cmp::Reverse(notes::triple(&r.version)));
+    all
 }
 
 /// This build's own changes when it is an RC or nightly (`None` for stable and dev builds).
@@ -376,6 +395,22 @@ mod tests {
             Some("nexus-0.9.0-changelog.zh-CN.md")
         );
         assert_eq!(asset("en"), None);
+    }
+
+    #[test]
+    fn versions_missing_in_japanese_come_from_english() {
+        let ja = notes::parse_changelog("# 変更履歴\n\n## 0.11.0 (2027-01-01)\n\n- 日本語\n");
+        let en = notes::parse_changelog(
+            "# Changelog\n\n## 0.11.0 (2027-01-01)\n\n- English\n\n## 0.10.3 (2026-12-01)\n\n- Arke\n",
+        );
+        let all = with_english(ja, en);
+        let versions: Vec<&str> = all.iter().map(|r| r.version.as_str()).collect();
+        assert_eq!(versions, ["0.11.0", "0.10.3"]);
+        assert_eq!(
+            all[0].blocks,
+            notes::parse_blocks("- 日本語"),
+            "its own text wins"
+        );
     }
 
     #[test]

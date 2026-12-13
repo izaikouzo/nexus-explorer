@@ -1,12 +1,12 @@
 //! Arke release tool: `cargo xtask <command>`.
 //!
 //! ```text
-//! cargo xtask change <patch|minor|major> <text> --zh-TW <text> --zh-CN <text>
+//! cargo xtask change <patch|minor|major> <text> --ja <text> --zh-TW <text> --zh-CN <text>
 //!                                                 record a change (.changeset/*.md, knope format,
 //!                                                 with the translations; see notes.rs)
 //! cargo xtask status                              next version and pending changes
 //! cargo xtask version                             bump version from changesets, write the three
-//!                                                 changelogs (CHANGELOG.md, .zh-TW.md, .zh-CN.md)
+//!                                                 changelogs (CHANGELOG.md, .ja.md, .zh-TW.md, .zh-CN.md)
 //! cargo xtask release-version <stable|rc|nightly> [--number N]
 //!                                                 print the version a build would get
 //! cargo xtask i18n <status|missing|merge> ...     translation helper for the locale files (i18n.rs)
@@ -284,6 +284,42 @@ fn release_version(channel: &str, args: &[String]) -> Result<String> {
     }
 }
 
+/// (Nexus) This version's notes in Japanese, as [`release_notes`] gives them in English. Empty
+/// when nothing was written in Japanese.
+fn japanese_notes(channel: &str, version: &str) -> String {
+    if channel == "stable" {
+        let changelog =
+            std::fs::read_to_string(root().join(notes::changelog_file("ja"))).unwrap_or_default();
+        return changelog_section(&changelog, version);
+    }
+    let changes = changesets();
+    if changes.iter().any(|c| c.text.has("ja")) {
+        section(&changes, "ja")
+    } else {
+        String::new()
+    }
+}
+
+/// The section of `version` in a changelog, without its heading; empty if it isn't there.
+fn changelog_section(changelog: &str, version: &str) -> String {
+    let head = format!("## {version}");
+    changelog.find(&head).map_or_else(String::new, |at| {
+        let rest = &changelog[at + head.len()..];
+        let end = rest.find("\n## ").unwrap_or(rest.len());
+        rest[..end].trim().to_string()
+    })
+}
+
+/// (Nexus) The GitHub release's text: the English notes, then the Japanese ones under their own
+/// heading. The notes asset stays English only (the app shows it as the English notes).
+fn with_japanese(english: &str, japanese: &str) -> String {
+    if japanese.trim().is_empty() {
+        english.to_string()
+    } else {
+        format!("{}\n\n## 日本語\n\n{}", english.trim_end(), japanese.trim())
+    }
+}
+
 /// Release notes: this version's CHANGELOG section for stable, pending changesets for RC and
 /// nightly.
 fn release_notes(channel: &str, version: &str) -> String {
@@ -311,8 +347,7 @@ fn section(changes: &[Change], lang: &str) -> String {
 }
 
 fn cmd_change(args: &[String]) -> Result<()> {
-    const USAGE: &str =
-        "usage: cargo xtask change <patch|minor|major> <summary> --zh-TW <text> --zh-CN <text>";
+    const USAGE: &str = "usage: cargo xtask change <patch|minor|major> <summary> --ja <text> --zh-TW <text> --zh-CN <text>";
     let bump = args.first().and_then(|b| Bump::parse(b)).context(USAGE)?;
     // English words until the first --lang option; each option takes the next argument.
     let mut english = Vec::new();
@@ -400,7 +435,7 @@ fn cmd_version() -> Result<()> {
     let missing = untranslated(&changes);
     ensure!(
         missing.is_empty(),
-        "every changeset needs its zh-TW and zh-CN text (Arke shows the notes in the user's \
+        "every changeset needs its ja, zh-TW and zh-CN text (Nexus shows the notes in the user's \
          language); missing:\n  {}",
         missing.join("\n  ")
     );
@@ -976,7 +1011,7 @@ fn cmd_publish(args: &[String]) -> Result<()> {
     let body = serde_json::json!({
         "tag_name": format!("v{version}"),
         "name": release_title(&version),
-        "body": notes,
+        "body": with_japanese(&notes, &japanese_notes(&channel, &version)),
         "prerelease": channel != "stable",
     });
     let created = curl(&[
@@ -1129,6 +1164,21 @@ mod tests {
         let targets: Vec<&str> = arm.iter().map(|a| a.target).collect();
         assert_eq!(targets, ["aarch64-pc-windows-msvc"]);
         assert!(arches(&args(&["stable", "--arch", "x86"])).is_err());
+    }
+
+    #[test]
+    fn the_release_text_has_the_japanese_notes_under_their_own_heading() {
+        assert_eq!(with_japanese("### Fixes\n\n- A", ""), "### Fixes\n\n- A");
+        assert_eq!(
+            with_japanese("### Fixes\n\n- A\n", "### 修正\n\n- あ"),
+            "### Fixes\n\n- A\n\n## 日本語\n\n### 修正\n\n- あ"
+        );
+        let log = "# 変更履歴\n\n## 0.11.0 (2027-01-01)\n\n### 修正\n\n- い\n\n## 0.10.4\n\n- う\n";
+        assert_eq!(
+            changelog_section(log, "0.11.0"),
+            "(2027-01-01)\n\n### 修正\n\n- い"
+        );
+        assert_eq!(changelog_section(log, "0.9.0"), "");
     }
 
     #[test]

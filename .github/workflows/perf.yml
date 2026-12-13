@@ -3,7 +3,7 @@ name: perf
 # Performance gates for pull requests to main: the release exe's size (hard limit) and startup,
 # 100,000-item folder and memory numbers against the base build (warnings first).
 #
-# - size: fails when arke.exe is larger than the budget in .github/perf/exe-size-budget-thin.
+# - size: fails when nexus.exe is larger than the budget in .github/perf/exe-size-budget-thin.
 #   (The shipped fat-LTO exe is checked against exe-size-budget in release.yml.)
 # - bench: both builds run on one runner, alternating, several runs each; the medians are
 #   compared in the job summary (.github/perf/bench.ps1). A regression is a warning annotation
@@ -86,22 +86,22 @@ jobs:
           shared-key: perf-thin
           workspaces: ". -> target/dist"
           save-if: ${{ github.event_name == 'push' }}
-      - name: build arke.exe
+      - name: build nexus.exe
         env:
           CARGO_TARGET_DIR: target/dist
           CARGO_PROFILE_RELEASE_LTO: thin
           CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
-        run: cargo build --locked --release -p arke-app --bin arke
+        run: cargo build --locked --release -p arke-app --bin nexus
       - name: collect
         shell: bash
         run: |
           mkdir -p out
-          cp target/dist/release/arke.exe out/arke.exe
+          cp target/dist/release/nexus.exe out/nexus.exe
           ls -l out
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: exe-${{ matrix.side }}
-          path: out/arke.exe
+          path: out/nexus.exe
           if-no-files-found: error
           retention-days: 1
 
@@ -122,8 +122,8 @@ jobs:
         shell: bash
         run: |
           budget=$(grep -E '^[0-9]+$' .github/perf/exe-size-budget-thin | head -n 1)
-          head_size=$(stat -c %s exe/exe-head/arke.exe)
-          base_size=$(stat -c %s exe/exe-base/arke.exe)
+          head_size=$(stat -c %s exe/exe-head/nexus.exe)
+          base_size=$(stat -c %s exe/exe-base/nexus.exe)
           delta=$((head_size - base_size))
           mb() { awk -v b="$1" 'BEGIN { printf "%.2f", b / 1048576 }'; }
           {
@@ -137,9 +137,9 @@ jobs:
             echo "| budget | $budget | $(mb "$budget") |"
             echo
           } >> "$GITHUB_STEP_SUMMARY"
-          echo "arke.exe: $head_size bytes ($(mb "$head_size") MiB), $delta bytes vs base, budget $budget"
+          echo "nexus.exe: $head_size bytes ($(mb "$head_size") MiB), $delta bytes vs base, budget $budget"
           if [ "$head_size" -gt "$budget" ]; then
-            echo "::error title=Exe size::arke.exe is $head_size bytes, $((head_size - budget)) over the budget of $budget (.github/perf/exe-size-budget-thin, thin-LTO build). Slim it down, or raise the budget in this pull request with a reason."
+            echo "::error title=Exe size::nexus.exe is $head_size bytes, $((head_size - budget)) over the budget of $budget (.github/perf/exe-size-budget-thin, thin-LTO build). Slim it down, or raise the budget in this pull request with a reason."
             echo "**Over the budget by $((head_size - budget)) bytes.**" >> "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
@@ -163,6 +163,6 @@ jobs:
         env:
           FAIL_ON_REGRESSION: ${{ inputs.fail || vars.PERF_GATE_FAIL }}
         run: |
-          $splat = @{ Base = "$PWD\exe\exe-base\arke.exe"; Head = "$PWD\exe\exe-head\arke.exe" }
+          $splat = @{ Base = "$PWD\exe\exe-base\nexus.exe"; Head = "$PWD\exe\exe-head\nexus.exe" }
           if ($env:FAIL_ON_REGRESSION -eq 'true') { $splat['Fail'] = $true }
           & .github/perf/bench.ps1 @splat

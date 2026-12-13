@@ -1,4 +1,4 @@
-//! Release notes in English, Traditional and Simplified Chinese: the changeset format and the
+//! Release notes in English, Japanese (Nexus), Traditional and Simplified Chinese: the changeset format and the
 //! `CHANGELOG*.md` files. Shared by xtask (which writes them) and Arke's What's new page
 //! (`crates/app/src/whats_new.rs`, which reads them), so both agree on the format.
 //!
@@ -21,7 +21,7 @@
 use std::fmt::Write as _;
 
 /// Languages of the notes. English is the source and the fallback.
-pub(crate) const LANGS: [&str; 3] = ["en", "zh-TW", "zh-CN"];
+pub(crate) const LANGS: [&str; 4] = ["en", "ja", "zh-TW", "zh-CN"];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) enum Bump {
@@ -53,10 +53,12 @@ impl Bump {
         match (self, lang) {
             (Self::Major, "zh-TW") => "重大變更",
             (Self::Major, "zh-CN") => "重大变更",
+            (Self::Major, "ja") => "互換性のない変更",
             (Self::Major, _) => "Breaking changes",
             (Self::Minor, "zh-TW" | "zh-CN") => "新功能",
+            (Self::Minor, "ja") => "新機能",
             (Self::Minor, _) => "Features",
-            (Self::Patch, "zh-TW") => "修正",
+            (Self::Patch, "zh-TW" | "ja") => "修正",
             (Self::Patch, "zh-CN") => "修复",
             (Self::Patch, _) => "Fixes",
         }
@@ -140,6 +142,7 @@ pub(crate) fn changelog_file(lang: &str) -> &'static str {
     match lang {
         "zh-TW" => "CHANGELOG.zh-TW.md",
         "zh-CN" => "CHANGELOG.zh-CN.md",
+        "ja" => "CHANGELOG.ja.md",
         _ => "CHANGELOG.md",
     }
 }
@@ -149,6 +152,9 @@ pub(crate) fn changelog_header(lang: &str) -> &'static str {
     match lang {
         "zh-TW" => {
             "# 更新紀錄\n\n由 `cargo xtask version` 從 `.changeset/` 的檔案產生；英文版是 [CHANGELOG.md](CHANGELOG.md)。\n\n"
+        }
+        "ja" => {
+            "# 変更履歴\n\n`cargo xtask version` が `.changeset/` のファイルから作ります。英語版は [CHANGELOG.md](CHANGELOG.md) です（Arke の変更履歴もそちらにあります）。\n\n"
         }
         "zh-CN" => {
             "# 更新日志\n\n由 `cargo xtask version` 根据 `.changeset/` 中的文件生成；英文版是 [CHANGELOG.md](CHANGELOG.md)。\n\n"
@@ -418,7 +424,14 @@ mod tests {
         for lang in &LANGS[1..] {
             let other = read(lang);
             let versions = |r: &[Release]| r.iter().map(|r| r.version.clone()).collect::<Vec<_>>();
-            assert_eq!(versions(&other), versions(&en), "{lang}");
+            // (Nexus) The Japanese changelog starts with Nexus: it has the newest versions only,
+            // Arke's are in English.
+            let en = if *lang == "ja" {
+                &en[..other.len().min(en.len())]
+            } else {
+                &en[..]
+            };
+            assert_eq!(versions(&other), versions(en), "{lang}");
             for (a, b) in en.iter().zip(&other) {
                 let shape = |r: &Release| {
                     r.blocks
