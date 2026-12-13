@@ -1,10 +1,21 @@
+<p align="center"><a href="crates/app/assets/brand/arke.svg"><img src="crates/app/assets/brand/arke.svg" width="96" alt="Nexus"></a></p>
+
 <h1 align="center">Nexus</h1>
 
 <p align="center"><b>A file manager for Windows 11, written in Rust.</b><br>
 Based on <a href="https://github.com/Koimsurai/Arke">Arke</a>, with parts ported from
 <a href="https://github.com/gelenmedya/rustyfiles">rustyfiles</a>.</p>
 
+<p align="center">
+  <a href="https://github.com/izaikouzo/nexus-explorer/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/izaikouzo/nexus-explorer?include_prereleases&label=release"></a>
+  <a href="https://github.com/izaikouzo/nexus-explorer/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/izaikouzo/nexus-explorer/actions/workflows/ci.yml/badge.svg"></a>
+  <img alt="Windows 11" src="https://img.shields.io/badge/Windows-11-0078D4">
+  <a href="LICENSE"><img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-blue"></a>
+</p>
+
 <p align="center"><b>English</b> · <a href="README.ja.md">日本語</a></p>
+
+<p align="center"><img src="docs/images/preview.png" alt="Nexus showing a folder of photos with the preview pane open" width="900"></p>
 
 Nexus is a modified version of Arke, a GPU-rendered file explorer that keeps every slow job
 (listing, thumbnails, folder sizes, search, file operations) off the UI thread. Nexus keeps
@@ -14,6 +25,25 @@ Nexus is an independent project. It is not made or endorsed by the Arke or rusty
 please report problems with Nexus here, not upstream.
 
 ## What Nexus adds to Arke
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/bulk-rename.png" alt="Bulk rename with a preview of every new name"></td>
+    <td width="50%"><img src="docs/images/tags-git.png" alt="Colored tags and git status letters in the file list"></td>
+  </tr>
+  <tr>
+    <td>Bulk rename shows every new name before anything changes, and can be undone.</td>
+    <td>Tags are colored dots; git status letters show what changed in a repository.</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/color-schemes.png" alt="Color schemes in Settings: Nord, Dracula, Solarized, Gruvbox, Tokyo Night"></td>
+    <td width="50%"><img src="docs/images/context-menu.png" alt="Nexus's own context menu with Bulk rename and Tags"></td>
+  </tr>
+  <tr>
+    <td>Color schemes, or your own colors.</td>
+    <td>The context menu reaches tags and bulk rename directly.</td>
+  </tr>
+</table>
 
 - **Always ready.** A fresh install keeps Nexus running in the background and starts it when you
   sign in, so a window opens instantly. You can turn both off under Settings › Startup.
@@ -25,6 +55,8 @@ please report problems with Nexus here, not upstream.
 - **Color presets and your own colors**, for taste and for easier reading.
 - **Git status** letters in the file list (from rustyfiles).
 - Focus rings, status letters and pressed states checked for contrast in light and dark themes.
+
+<p align="center"><img src="docs/images/icons-light.png" alt="Icons view in the light theme" width="700"></p>
 
 Everything else, from tabs and split panes to Quick Look and the fast Recycle Bin, comes from
 Arke. Its [README](https://github.com/Koimsurai/Arke#readme) describes those features in detail.
@@ -82,3 +114,5 @@ Third-party code and what it is used for are listed in
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), with the full license texts in
 [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md). Parts ported from rustyfiles are under the
 MIT license, as noted there.
+
+The pictures in this README are made with `cargo xtask shots` from a folder of made-up files.

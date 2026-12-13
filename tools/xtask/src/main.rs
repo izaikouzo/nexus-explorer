@@ -23,6 +23,7 @@
 //!                                                 MINISIGN_SECRET_KEY (.minisig)
 //! cargo xtask sign-check                          check that MINISIGN_SECRET_KEY is the key whose
 //!                                                 public half Arke has, without releasing
+//! cargo xtask shots <start|capture <name>|stop>   (Nexus) pictures of Nexus for the README
 //! cargo xtask keygen <secret-key-file>            (Nexus) make a new update signing key: the secret
 //!                                                 half goes to the file (outside the repository),
 //!                                                 the public half replaces the keys in update_sig.rs
@@ -59,6 +60,7 @@ mod i18n;
     reason = "the reading half is for Arke's What's new page (whats_new.rs)"
 )]
 mod notes;
+mod shots;
 mod uia_scan;
 
 fn root() -> PathBuf {
@@ -1086,8 +1088,9 @@ fn main() -> ExitCode {
         Some("sign-check") => cmd_sign_check(),
         Some("uia-scan") => uia_scan::run(&root(), rest),
         Some("keygen") => cmd_keygen(rest),
+        Some("shots") => shots::run(&root(), rest),
         _ => Err(anyhow!(
-            "usage: cargo xtask <change|status|version|release-version|i18n|licenses|build|publish|sign-check|keygen|uia-scan> ..."
+            "usage: cargo xtask <change|status|version|release-version|i18n|licenses|build|publish|sign-check|keygen|shots|uia-scan> ..."
         )),
     };
     match result {
