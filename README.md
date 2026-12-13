@@ -37,8 +37,15 @@ Download from [Releases](https://github.com/izaikouzo/nexus-explorer/releases):
   `%LOCALAPPDATA%\Programs\NEXUS Explorer`, with no administrator rights.
 - **Portable**, `nexus-<version>.exe`: a single exe that runs from any folder.
 
-Settings are kept in `%APPDATA%\NEXUS Explorer`. The builds are not code-signed yet, so Windows
-SmartScreen may warn about the download.
+Settings are kept in `%APPDATA%\NEXUS Explorer`.
+
+The builds are not code-signed yet, so Windows SmartScreen shows "Windows protected your PC" when
+you run a downloaded file. Choose **More info**, check that the file is the one you downloaded from
+this repository's Releases, then choose **Run anyway**. Each file's SHA-256 and signature are listed
+next to it on the release page.
+
+When you uninstall, Nexus asks whether to keep your settings for next time: **Yes** keeps them,
+**No** removes them.
 
 ### Opening folders and Win+E in Nexus
 
