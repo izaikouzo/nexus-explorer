@@ -101,7 +101,7 @@ pub(crate) fn run(script: &Path, targets: &[PathBuf], cwd: &Path) -> Result<(), 
 }
 
 fn run_in(folder: &Path, script: &Path, targets: &[PathBuf], cwd: &Path) -> Result<(), RunError> {
-    let meta = std::fs::symlink_metadata(script).map_err(|_| RunError::NotInFolder)?;
+    let meta = std::fs::symlink_metadata(script).map_err(|_err| RunError::NotInFolder)?;
     let inside = script
         .parent()
         .and_then(|p| std::fs::canonicalize(p).ok())
@@ -135,17 +135,31 @@ mod tests {
     fn only_scripts_directly_in_the_folder_are_listed_and_run() {
         let dir = tempfile::tempdir().unwrap();
         let p = |n: &str| dir.path().join(n);
-        std::fs::write(p("b tool.cmd"), "@echo off\r\necho %1> \"%~dp0out.txt\"\r\n").unwrap();
+        std::fs::write(
+            p("b tool.cmd"),
+            "@echo off\r\necho %1> \"%~dp0out.txt\"\r\n",
+        )
+        .unwrap();
         std::fs::write(p("A.ps1"), "").unwrap();
         std::fs::write(p("notes.txt"), "").unwrap();
         std::fs::create_dir(p("sub")).unwrap();
         std::fs::write(p("sub").join("deep.cmd"), "").unwrap();
         let names: Vec<String> = list_in(dir.path()).into_iter().map(|s| s.name).collect();
-        assert_eq!(names, ["A", "b tool"], "by name, scripts only, not in subfolders");
+        assert_eq!(
+            names,
+            ["A", "b tool"],
+            "by name, scripts only, not in subfolders"
+        );
 
         // Run with an argument holding a space: it arrives as one argument.
         let target = p("x y.txt");
-        run_in(dir.path(), &p("b tool.cmd"), &[target.clone()], dir.path()).unwrap();
+        run_in(
+            dir.path(),
+            &p("b tool.cmd"),
+            std::slice::from_ref(&target),
+            dir.path(),
+        )
+        .unwrap();
         let out = p("out.txt");
         let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
         while !out.exists() {

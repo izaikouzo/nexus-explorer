@@ -65,7 +65,10 @@ fn bulk_rename_previews_then_renames_without_overwriting(cx: &mut TestAppContext
     );
     assert!(dir.join("a.txt").exists(), "a dry run until Apply");
 
-    d.update(cx, |d, cx| d.apply_for_test(cx));
+    d.update(
+        cx,
+        crate::bulk_rename_dialog::BulkRenameDialog::apply_for_test,
+    );
     let deadline = Instant::now() + Duration::from_secs(20);
     while !dir.join("keep_2.txt").exists() || view.update(cx, |v, _| v.notice.is_none()) {
         cx.run_until_parked();
@@ -74,8 +77,15 @@ fn bulk_rename_previews_then_renames_without_overwriting(cx: &mut TestAppContext
     }
     assert!(dialog(&ws, cx).is_none(), "the dialog closes on Apply");
     assert!(!dir.join("a.txt").exists());
-    assert_eq!(std::fs::read_to_string(dir.join("keep_2.txt")).unwrap(), "a.txt");
-    assert_eq!(std::fs::read_to_string(dir.join("keep.txt")).unwrap(), "keep.txt", "not overwritten");
+    assert_eq!(
+        std::fs::read_to_string(dir.join("keep_2.txt")).unwrap(),
+        "a.txt"
+    );
+    assert_eq!(
+        std::fs::read_to_string(dir.join("keep.txt")).unwrap(),
+        "keep.txt",
+        "not overwritten"
+    );
     assert_eq!(std::fs::read_to_string(dir.join("b.txt")).unwrap(), "b.txt");
 }
 
@@ -96,7 +106,10 @@ fn a_refused_name_shows_what_it_would_be(cx: &mut TestAppContext) {
         d.update(cx, |d, _| d.shown_for_test()),
         vec!["x:y.txt".to_string(), "b.txt".to_string()]
     );
-    assert!(d.update(cx, |d, _| d.pairs_for_test()).is_empty(), "nothing to rename");
+    assert!(
+        d.update(cx, |d, _| d.pairs_for_test()).is_empty(),
+        "nothing to rename"
+    );
 }
 
 /// R5/R6: the rename history lists the bulk rename, and giving its names back renames the files
@@ -122,7 +135,10 @@ fn rename_history_gives_the_names_back(cx: &mut TestAppContext) {
     cx.run_until_parked();
     let d = dialog(&ws, cx).expect("dialog open");
     d.update(cx, |d, cx| d.type_for_test("prefix", "new_", cx));
-    d.update(cx, |d, cx| d.apply_for_test(cx));
+    d.update(
+        cx,
+        crate::bulk_rename_dialog::BulkRenameDialog::apply_for_test,
+    );
     wait(cx, "the rename ends", &|| {
         dir.join("new_a.txt").exists() && dir.join("new_b.txt").exists()
     });
@@ -161,11 +177,18 @@ fn rename_history_gives_the_names_back(cx: &mut TestAppContext) {
             .all(|e| e.state == arke_core::rename_history::EntryState::Undone),
         "{entries:?}"
     );
-    assert!(entries.iter().any(|e| e.is_undo), "the undo is listed: {entries:?}");
+    assert!(
+        entries.iter().any(|e| e.is_undo),
+        "the undo is listed: {entries:?}"
+    );
 
     cx.simulate_keystrokes("escape");
     cx.run_until_parked();
-    assert!(ws.update(cx, |ws, _| ws.rename_history_for_test()).is_none(), "Esc closes it");
+    assert!(
+        ws.update(cx, |ws, _| ws.rename_history_for_test())
+            .is_none(),
+        "Esc closes it"
+    );
 }
 
 /// R10: Ctrl+Z undoes a whole bulk rename at once (both names come back, and get selected), and
@@ -191,7 +214,10 @@ fn ctrl_z_undoes_the_whole_bulk_rename(cx: &mut TestAppContext) {
     cx.run_until_parked();
     let d = dialog(&ws, cx).expect("dialog open");
     d.update(cx, |d, cx| d.type_for_test("prefix", "x_", cx));
-    d.update(cx, |d, cx| d.apply_for_test(cx));
+    d.update(
+        cx,
+        crate::bulk_rename_dialog::BulkRenameDialog::apply_for_test,
+    );
     wait(cx, "the rename ends", &|| {
         dir.join("x_a.txt").exists() && dir.join("x_b.txt").exists()
     });
@@ -210,7 +236,11 @@ fn ctrl_z_undoes_the_whole_bulk_rename(cx: &mut TestAppContext) {
     });
     assert!(!dir.join("x_a.txt").exists() && !dir.join("x_b.txt").exists());
     assert_eq!(std::fs::read_to_string(dir.join("b.txt")).unwrap(), "b.txt");
-    assert_eq!(std::fs::read_to_string(dir.join("c.txt")).unwrap(), "c.txt", "not touched");
+    assert_eq!(
+        std::fs::read_to_string(dir.join("c.txt")).unwrap(),
+        "c.txt",
+        "not touched"
+    );
 }
 
 /// Tags: the list shows the tagged items, all or one tag's, and clicking one closes it and goes
@@ -239,10 +269,16 @@ fn tag_list_shows_tagged_items_and_reveals_one(cx: &mut TestAppContext) {
         "c.txt has no tag"
     );
     list.update(cx, |l, cx| l.pick_for_test(Some(blue), cx));
-    assert_eq!(list.update(cx, |l, _| l.shown_for_test()), vec![dir.join("b.txt")]);
+    assert_eq!(
+        list.update(cx, |l, _| l.shown_for_test()),
+        vec![dir.join("b.txt")]
+    );
     list.update(cx, |l, cx| l.reveal_for_test(0, cx));
     cx.run_until_parked();
-    assert!(ws.update(cx, |ws, _| ws.tag_list_for_test()).is_none(), "closed");
+    assert!(
+        ws.update(cx, |ws, _| ws.tag_list_for_test()).is_none(),
+        "closed"
+    );
     let here = view.update(cx, |v, _| v.model.as_ref().map(|m| m.path.clone()));
     assert_eq!(here.as_deref(), Some(dir.as_path()), "in the item's folder");
 }
@@ -268,7 +304,10 @@ fn a_tag_follows_its_file_through_a_rename_in_the_app(cx: &mut TestAppContext) {
         d.type_for_test("find", "a", cx);
         d.type_for_test("replace", "z", cx);
     });
-    d.update(cx, |d, cx| d.apply_for_test(cx));
+    d.update(
+        cx,
+        crate::bulk_rename_dialog::BulkRenameDialog::apply_for_test,
+    );
     let deadline = Instant::now() + Duration::from_secs(20);
     while cx.update(|_, cx| crate::tags::colors_of(cx, &dir.join("z.txt")).is_empty()) {
         cx.run_until_parked();
@@ -276,9 +315,13 @@ fn a_tag_follows_its_file_through_a_rename_in_the_app(cx: &mut TestAppContext) {
         std::thread::sleep(Duration::from_millis(5));
     }
     assert!(dir.join("z.txt").exists());
-    assert_eq!(cx.update(|_, cx| crate::tags::colors_of(cx, &dir.join("z.txt"))), color);
+    assert_eq!(
+        cx.update(|_, cx| crate::tags::colors_of(cx, &dir.join("z.txt"))),
+        color
+    );
     assert!(
-        cx.update(|_, cx| crate::tags::colors_of(cx, &dir.join("a.txt"))).is_empty(),
+        cx.update(|_, cx| crate::tags::colors_of(cx, &dir.join("a.txt")))
+            .is_empty(),
         "not left on the old name"
     );
 }
@@ -297,7 +340,7 @@ fn a_folder_in_a_git_repository_shows_each_items_state(cx: &mut TestAppContext) 
             .is_ok_and(|o| o.status.success())
     };
     if !git(&["init", "-q", "-b", "trunk"]) {
-        eprintln!("git not available: skipped");
+        // git isn't installed: nothing to check.
         return;
     }
     let (_ws, view, cx) = open(cx, &dir, &names);
@@ -315,7 +358,7 @@ fn a_folder_in_a_git_repository_shows_each_items_state(cx: &mut TestAppContext) 
         cx.run_until_parked();
         std::thread::sleep(Duration::from_millis(10));
     }
-    let info = view.read_with(cx, |v, cx| v.info_parts(cx));
+    let info = view.read_with(cx, crate::explorer::Explorer::info_parts);
     assert!(
         info.iter().any(|p| p.contains("trunk")),
         "the branch is in the bar: {info:?}"
@@ -349,5 +392,8 @@ fn files_with_the_same_contents_are_listed_and_one_is_revealed(cx: &mut TestAppC
     assert_eq!(groups[0].paths, [dir.join("a.txt"), dir.join("b.txt")]);
     d.update(cx, |d, cx| d.reveal_for_test(0, 1, cx));
     cx.run_until_parked();
-    assert!(ws.update(cx, |ws, _| ws.dupes_for_test()).is_none(), "closed");
+    assert!(
+        ws.update(cx, |ws, _| ws.dupes_for_test()).is_none(),
+        "closed"
+    );
 }

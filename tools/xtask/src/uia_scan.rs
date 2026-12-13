@@ -219,7 +219,10 @@ fn element_findings(
             "a control a user can act on has no Name".into(),
         ));
     } else if focusable && !named && seen.kind != "Window" {
-        out.push(finding("unnamed-focusable", "focusable, but has no Name".into()));
+        out.push(finding(
+            "unnamed-focusable",
+            "focusable, but has no Name".into(),
+        ));
     }
     if focusable && !control {
         out.push(finding(
@@ -248,7 +251,12 @@ struct Walk {
     distinct: usize,
 }
 
-fn judge_walk(start: Option<&str>, focus: &[Option<&str>], left: Option<usize>, tabs: usize) -> Walk {
+fn judge_walk(
+    start: Option<&str>,
+    focus: &[Option<&str>],
+    left: Option<usize>,
+    tabs: usize,
+) -> Walk {
     let mut walk = Walk::default();
     let mut first = start.map(str::to_owned);
     let mut prev = start.map(str::to_owned);
@@ -412,7 +420,11 @@ mod imp {
             let _ = std::fs::write(self.dir.join("log.txt"), &self.log);
             if let Some(path) = std::env::var_os("GITHUB_STEP_SUMMARY") {
                 use std::io::Write as _;
-                if let Ok(mut f) = std::fs::OpenOptions::new().append(true).create(true).open(path) {
+                if let Ok(mut f) = std::fs::OpenOptions::new()
+                    .append(true)
+                    .create(true)
+                    .open(path)
+                {
                     let _ = f.write_all(self.summary.as_bytes());
                 }
             }
@@ -426,8 +438,7 @@ mod imp {
         usize::try_from(len)
             .ok()
             .and_then(|n| buf.get(..n))
-            .map(String::from_utf16_lossy)
-            .unwrap_or_default()
+            .map_or_default(String::from_utf16_lossy)
     }
 
     /// Visible top-level windows: (handle, process, class, area).
@@ -484,7 +495,11 @@ mod imp {
             Anonymous: INPUT_0 {
                 ki: KEYBDINPUT {
                     wVk: vk,
-                    dwFlags: if up { KEYEVENTF_KEYUP } else { KEYBD_EVENT_FLAGS::default() },
+                    dwFlags: if up {
+                        KEYEVENTF_KEYUP
+                    } else {
+                        KEYBD_EVENT_FLAGS::default()
+                    },
                     ..Default::default()
                 },
             },
@@ -535,9 +550,9 @@ mod imp {
                 key: runtime_id(el)?,
                 pid: u32::try_from(el.CurrentProcessId().ok()?).unwrap_or_default(),
                 kind: super::control_type_name(el.CurrentControlType().ok()?.0),
-                name: el.CurrentName().map(|s| s.to_string()).unwrap_or_default(),
-                class: el.CurrentClassName().map(|s| s.to_string()).unwrap_or_default(),
-                id: el.CurrentAutomationId().map(|s| s.to_string()).unwrap_or_default(),
+                name: el.CurrentName().map_or_default(|s| s.to_string()),
+                class: el.CurrentClassName().map_or_default(|s| s.to_string()),
+                id: el.CurrentAutomationId().map_or_default(|s| s.to_string()),
             })
         }
     }
@@ -574,7 +589,9 @@ mod imp {
         if w <= 0 || h <= 0 {
             bail!("no interactive desktop: the screen reports {w}x{h}");
         }
-        let mut notepad = Command::new("notepad.exe").spawn().context("start Notepad")?;
+        let mut notepad = Command::new("notepad.exe")
+            .spawn()
+            .context("start Notepad")?;
         let start = Instant::now();
         let mut shown = false;
         while start.elapsed() < Duration::from_secs(20) {
@@ -588,7 +605,9 @@ mod imp {
         if !shown {
             bail!("no interactive desktop: Notepad showed no window within 20 s");
         }
-        report.say(&format!("Desktop OK: a Notepad window opened on a {w}x{h} screen."));
+        report.say(&format!(
+            "Desktop OK: a Notepad window opened on a {w}x{h} screen."
+        ));
         Ok(())
     }
 
@@ -612,7 +631,10 @@ mod imp {
         for i in 1..=12 {
             std::fs::write(fixture.join(format!("file-{i}.txt")), format!("file {i}"))?;
         }
-        let exe = o.exe.as_ref().map_or_else(|| default_exe(root), PathBuf::from);
+        let exe = o
+            .exe
+            .as_ref()
+            .map_or_else(|| default_exe(root), PathBuf::from);
         anyhow::ensure!(exe.is_file(), "no built Nexus at {}", exe.display());
         report.say(&format!("starting {}", exe.display()));
         let mut cmd = Command::new(&exe);
@@ -628,12 +650,23 @@ mod imp {
         Ok((cmd.spawn().context("start Nexus")?, profile))
     }
 
-    #[allow(clippy::too_many_lines, reason = "the scan's steps, in order, as in the script it replaces")]
+    #[allow(
+        clippy::too_many_lines,
+        reason = "the scan's steps, in order, as in the script it replaces"
+    )]
     pub(super) fn run(root: &Path, o: &Options) -> Result<()> {
-        let page = if o.check_desktop { "desktop" } else { o.page.name() };
+        let page = if o.check_desktop {
+            "desktop"
+        } else {
+            o.page.name()
+        };
         let dir = root.join("target").join("uia-scan").join(page);
         std::fs::create_dir_all(&dir)?;
-        let mut report = Report { dir: dir.clone(), log: String::new(), summary: String::new() };
+        let mut report = Report {
+            dir: dir.clone(),
+            log: String::new(),
+            summary: String::new(),
+        };
         // SAFETY: plain calls; DPI awareness makes window sizes real pixels.
         unsafe {
             let _ = SetProcessDPIAware();
@@ -641,7 +674,9 @@ mod imp {
         if o.check_desktop {
             let result = check_desktop(&mut report);
             if let Err(e) = &result {
-                report.sum(&format!("## UI Automation scan: no interactive desktop\n\n{e}\n"));
+                report.sum(&format!(
+                    "## UI Automation scan: no interactive desktop\n\n{e}\n"
+                ));
             }
             report.save();
             return result;
@@ -706,8 +741,8 @@ mod imp {
             known.insert(s.key.clone());
             elements += 1;
             *kinds.entry(s.kind.clone()).or_default() += 1;
-            // SAFETY: COM calls on a live element; a vanished one reads as false.
             let flag = |r: windows::core::Result<BOOL>| r.is_ok_and(BOOL::as_bool);
+            // SAFETY: COM calls on a live element; a vanished one reads as false.
             let (offscreen, focusable, control, enabled, labeled) = unsafe {
                 (
                     flag(el.CurrentIsOffscreen()),
@@ -735,7 +770,9 @@ mod imp {
                     .collect();
                 (!has.is_empty(), has.join(" "))
             };
-            findings.extend(element_findings(&s, named, focusable, control, enabled, can_act));
+            findings.extend(element_findings(
+                &s, named, focusable, control, enabled, can_act,
+            ));
         }
         report.say(&format!(
             "scanned {elements} elements: {}",
@@ -768,7 +805,9 @@ mod imp {
                 // up to ~2 s for focus to settle on something new
                 std::thread::sleep(Duration::from_millis(250));
                 f = focused(&uia);
-                if f.as_ref().is_some_and(|f| prev.as_ref().is_none_or(|p| p.key != f.key)) {
+                if f.as_ref()
+                    .is_some_and(|f| prev.as_ref().is_none_or(|p| p.key != f.key))
+                {
                     break;
                 }
             }
@@ -826,7 +865,11 @@ mod imp {
         }
         let keys: Vec<Option<&str>> = seq
             .iter()
-            .take(if left.is_some() { seq.len().saturating_sub(1) } else { seq.len() })
+            .take(if left.is_some() {
+                seq.len().saturating_sub(1)
+            } else {
+                seq.len()
+            })
             .map(|f| f.as_ref().map(|f| f.key.as_str()))
             .collect();
         let walk = judge_walk(
@@ -842,16 +885,27 @@ mod imp {
             profile.join(r"Local\NEXUS Explorer\arke.log"),
             dir.join("arke.log"),
         );
-        let mut grouped: BTreeMap<(String, String, String, String), (Finding, usize)> = BTreeMap::new();
+        let mut grouped: BTreeMap<(String, String, String, String), (Finding, usize)> =
+            BTreeMap::new();
         for f in findings {
-            let k = (f.rule.to_owned(), f.kind.clone(), f.name.clone(), f.class.clone());
+            let k = (
+                f.rule.to_owned(),
+                f.kind.clone(),
+                f.name.clone(),
+                f.class.clone(),
+            );
             grouped.entry(k).or_insert((f, 0)).1 += 1;
         }
-        let title = if o.page == Page::Home { "Home" } else { "Folder page" };
+        let title = if o.page == Page::Home {
+            "Home"
+        } else {
+            "Folder page"
+        };
         report.sum(&format!("## UI Automation scan: {title}\n"));
-        let cycle = walk
-            .cycle
-            .map_or_else(|| "no cycle".to_owned(), |n| format!("cycle closed after {n} presses"));
+        let cycle = walk.cycle.map_or_else(
+            || "no cycle".to_owned(),
+            |n| format!("cycle closed after {n} presses"),
+        );
         report.sum(&format!(
             "{elements} elements in the tree. Tab walk: {} presses, {} distinct elements, {cycle}.\n",
             seq.len(),
@@ -904,7 +958,10 @@ mod imp {
         report.sum("<details><summary>Tab order</summary>\n");
         report.sum("| Press | Focus |");
         report.sum("| --- | --- |");
-        report.sum(&format!("| start | {} |", md_cell(&label(start_focus.as_ref()))));
+        report.sum(&format!(
+            "| start | {} |",
+            md_cell(&label(start_focus.as_ref()))
+        ));
         for (i, f) in seq.iter().enumerate() {
             report.sum(&format!("| {} | {} |", i + 1, md_cell(&label(f.as_ref()))));
         }
@@ -929,6 +986,7 @@ mod imp {
 }
 
 #[cfg(test)]
+#[allow(clippy::unwrap_used, reason = "a failing test should stop right there")]
 mod tests {
     use super::*;
 
@@ -946,7 +1004,10 @@ mod tests {
     #[test]
     fn options_default_to_the_folder_page_and_60_presses() {
         let o = options(&[]).unwrap();
-        assert_eq!((o.page, o.tabs, o.enforce, o.check_desktop), (Page::Folder, 60, false, false));
+        assert_eq!(
+            (o.page, o.tabs, o.enforce, o.check_desktop),
+            (Page::Folder, 60, false, false)
+        );
         let args: Vec<String> = ["--page", "home", "--tabs", "5", "--enforce"]
             .iter()
             .map(|s| (*s).to_owned())
@@ -971,12 +1032,32 @@ mod tests {
         let none = || (false, String::new());
         let rules = |f: Vec<Finding>| f.iter().map(|f| f.rule).collect::<Vec<_>>();
         assert_eq!(
-            rules(element_findings(&seen("Button", ""), false, true, true, true, none)),
+            rules(element_findings(
+                &seen("Button", ""),
+                false,
+                true,
+                true,
+                true,
+                none
+            )),
             ["unnamed-control", "no-invoke"]
         );
-        assert!(element_findings(&seen("Button", "Open"), true, true, true, true, || (true, "Invoke".into())).is_empty());
+        assert!(
+            element_findings(&seen("Button", "Open"), true, true, true, true, || (
+                true,
+                "Invoke".into()
+            ))
+            .is_empty()
+        );
         assert_eq!(
-            rules(element_findings(&seen("Pane", ""), false, true, false, true, none)),
+            rules(element_findings(
+                &seen("Pane", ""),
+                false,
+                true,
+                false,
+                true,
+                none
+            )),
             ["unnamed-focusable", "focusable-not-control"]
         );
         // A disabled button needn't be pressable; a window needn't be named.
@@ -993,7 +1074,12 @@ mod tests {
 
     #[test]
     fn a_tab_walk_fails_on_a_trap_on_leaving_and_without_a_cycle() {
-        let trap = judge_walk(Some("a"), &[Some("b"), Some("b"), Some("b"), Some("b")], None, 4);
+        let trap = judge_walk(
+            Some("a"),
+            &[Some("b"), Some("b"), Some("b"), Some("b")],
+            None,
+            4,
+        );
         assert!(trap.failures.iter().any(|f| f.starts_with("keyboard trap")));
         let left = judge_walk(Some("a"), &[Some("b")], Some(2), 60);
         assert!(left.failures.iter().any(|f| f.contains("focus left Nexus")));

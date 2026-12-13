@@ -3824,7 +3824,10 @@ mod tests {
             || {},
         );
         wait("first build", || ready(&svc));
-        assert!(!svc.status().live, "not live while the service doesn't answer");
+        assert!(
+            !svc.status().live,
+            "not live while the service doesn't answer"
+        );
         assert_eq!(journal.follow_calls(), 0);
 
         journal.set_answering(true);

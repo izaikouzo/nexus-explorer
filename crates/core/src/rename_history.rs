@@ -191,7 +191,7 @@ pub enum UndoRefusal {
 
 impl UndoRefusal {
     /// Translation key of the reason.
-    pub fn key(&self) -> &'static str {
+    pub const fn key(&self) -> &'static str {
         match self {
             Self::NothingToUndo => "rename_history.nothing",
             Self::NotFound => "rename_history.not_found",
@@ -240,7 +240,11 @@ fn locate(entry: &Entry, ops: &dyn RenameOps) -> Result<PathBuf, UndoRefusal> {
 
 /// Gives the picked entries their original names back. See the module doc. Entries of several
 /// operations and folders may be mixed; each folder is one run (one undo journal).
-pub fn undo(entries: &[Entry], ops: &dyn RenameOps, journal_dir: &Path) -> io::Result<Vec<UndoResult>> {
+pub fn undo(
+    entries: &[Entry],
+    ops: &dyn RenameOps,
+    journal_dir: &Path,
+) -> io::Result<Vec<UndoResult>> {
     let mut results: Vec<UndoResult> = entries
         .iter()
         .map(|e| UndoResult {
@@ -292,17 +296,19 @@ pub fn undo(entries: &[Entry], ops: &dyn RenameOps, journal_dir: &Path) -> io::R
         let outcome = run(&folder, &pairs, ops, journal_dir)?;
         for (i, orig) in kept {
             let path = folder.join(&orig);
-            let failed = outcome.failed.iter().find(|f| f.0 == folder.join(&pairs_now(&pairs, &orig)));
-            results[i].result = match failed {
-                Some((_, _, e)) => Err(UndoRefusal::Failed(e.clone())),
-                None => {
-                    let e = &entries[i];
-                    let slot = undone_by_op
-                        .entry(e.op.clone())
-                        .or_insert_with(|| (Vec::new(), outcome.op.clone()));
-                    slot.0.push(e.from.clone());
-                    Ok(path)
-                }
+            let failed = outcome
+                .failed
+                .iter()
+                .find(|f| f.0 == folder.join(pairs_now(&pairs, &orig)));
+            results[i].result = if let Some((_, _, e)) = failed {
+                Err(UndoRefusal::Failed(e.clone()))
+            } else {
+                let e = &entries[i];
+                let slot = undone_by_op
+                    .entry(e.op.clone())
+                    .or_insert_with(|| (Vec::new(), outcome.op.clone()));
+                slot.0.push(e.from.clone());
+                Ok(path)
             };
         }
     }
@@ -329,8 +335,7 @@ fn pairs_now(pairs: &[(String, String)], orig: &str) -> String {
     pairs
         .iter()
         .find(|(_, o)| o == orig)
-        .map(|(now, _)| now.clone())
-        .unwrap_or_default()
+        .map_or_else(String::new, |(now, _)| now.clone())
 }
 
 /// Keeps the newest `keep` operation journals that are younger than `max_age`; deletes the rest.
@@ -357,7 +362,7 @@ pub fn prune(journal_dir: &Path, keep: usize, max_age: Duration) -> io::Result<u
             (time, p)
         })
         .collect();
-    ops.sort_by(|a, b| b.0.cmp(&a.0));
+    ops.sort_by_key(|a| std::cmp::Reverse(a.0));
     let max_age_ms = max_age.as_millis() as u64;
     let mut deleted = 0;
     for (n, (time, path)) in ops.iter().enumerate() {
@@ -381,7 +386,9 @@ mod tests {
         std::fs::read_to_string(path).unwrap()
     }
     fn pairs(p: &[(&str, &str)]) -> Vec<(String, String)> {
-        p.iter().map(|(a, b)| ((*a).to_string(), (*b).to_string())).collect()
+        p.iter()
+            .map(|(a, b)| ((*a).to_string(), (*b).to_string()))
+            .collect()
     }
     fn setup() -> (tempfile::TempDir, PathBuf, PathBuf) {
         let tmp = tempfile::tempdir().unwrap();
@@ -397,11 +404,23 @@ mod tests {
         for (n, b) in [("1.txt", "one"), ("2.txt", "two"), ("3.txt", "three")] {
             touch(&dir, n, b);
         }
-        run(&dir, &pairs(&[("1.txt", "一.txt"), ("2.txt", "二.txt"), ("3.txt", "三.txt")]), &RealOps, &jdir)
-            .unwrap();
+        run(
+            &dir,
+            &pairs(&[
+                ("1.txt", "一.txt"),
+                ("2.txt", "二.txt"),
+                ("3.txt", "三.txt"),
+            ]),
+            &RealOps,
+            &jdir,
+        )
+        .unwrap();
         let h = history(&jdir).unwrap();
         assert_eq!(h.len(), 3);
-        assert!(h.iter().all(|e| e.state == EntryState::Renamed && e.finished));
+        assert!(
+            h.iter()
+                .all(|e| e.state == EntryState::Renamed && e.finished)
+        );
 
         let two: Vec<Entry> = h.iter().filter(|e| e.from == "2.txt").cloned().collect();
         let r = undo(&two, &RealOps, &jdir).unwrap();
@@ -418,7 +437,8 @@ mod tests {
         assert_eq!(state("1.txt"), EntryState::Renamed);
         assert!(of_op.iter().all(|e| !e.is_undo));
         assert!(
-            h.iter().any(|e| e.is_undo && e.from == "二.txt" && e.to == "2.txt"),
+            h.iter()
+                .any(|e| e.is_undo && e.from == "二.txt" && e.to == "2.txt"),
             "the undo is marked as one"
         );
 
@@ -427,7 +447,11 @@ mod tests {
         let by = |n: &str| r.iter().find(|x| x.entry.from == n).unwrap().result.clone();
         assert_eq!(by("1.txt"), Ok(dir.join("1.txt")));
         assert_eq!(by("3.txt"), Ok(dir.join("3.txt")));
-        assert_eq!(by("2.txt"), Err(UndoRefusal::NothingToUndo), "already undone");
+        assert_eq!(
+            by("2.txt"),
+            Err(UndoRefusal::NothingToUndo),
+            "already undone"
+        );
         assert_eq!(read(&dir.join("1.txt")), "one");
         assert_eq!(read(&dir.join("3.txt")), "three");
     }
@@ -491,7 +515,13 @@ mod tests {
         let (_tmp, dir, jdir) = setup();
         touch(&dir, "a.txt", "A");
         touch(&dir, "b.txt", "B");
-        run(&dir, &pairs(&[("a.txt", "b.txt"), ("b.txt", "a.txt")]), &RealOps, &jdir).unwrap();
+        run(
+            &dir,
+            &pairs(&[("a.txt", "b.txt"), ("b.txt", "a.txt")]),
+            &RealOps,
+            &jdir,
+        )
+        .unwrap();
         assert_eq!(read(&dir.join("a.txt")), "B");
         let h = history(&jdir).unwrap();
         let r = undo(&h, &RealOps, &jdir).unwrap();
@@ -507,12 +537,20 @@ mod tests {
         let (_tmp, dir, jdir) = setup();
         touch(&dir, "a.txt", "A");
         touch(&dir, "b.txt", "B");
-        let out = run(&dir, &pairs(&[("a.txt", "b.txt"), ("b.txt", "a.txt")]), &RealOps, &jdir).unwrap();
+        let out = run(
+            &dir,
+            &pairs(&[("a.txt", "b.txt"), ("b.txt", "a.txt")]),
+            &RealOps,
+            &jdir,
+        )
+        .unwrap();
         // Rewind to "crashed after the two moves out": files under their temporary names, and a
         // journal that stops there.
         let path = journal_path(&jdir, &out.op);
         let lines = read_journal(&path).unwrap();
-        let JournalLine::Plan { steps, .. } = &lines[0] else { panic!() };
+        let JournalLine::Plan { steps, .. } = &lines[0] else {
+            panic!()
+        };
         std::fs::rename(dir.join("b.txt"), dir.join(&steps[0].1)).unwrap();
         std::fs::rename(dir.join("a.txt"), dir.join(&steps[1].1)).unwrap();
         let keep: Vec<String> = lines[..3]
@@ -522,7 +560,11 @@ mod tests {
         std::fs::write(&path, keep.join("\n") + "\n").unwrap();
 
         let h = history(&jdir).unwrap();
-        assert!(h.iter().all(|e| e.state == EntryState::Stranded && !e.finished), "{h:?}");
+        assert!(
+            h.iter()
+                .all(|e| e.state == EntryState::Stranded && !e.finished),
+            "{h:?}"
+        );
         let r = undo(&h, &RealOps, &jdir).unwrap();
         assert!(r.iter().all(|x| x.result.is_ok()), "{r:?}");
         assert_eq!(read(&dir.join("a.txt")), "A");
@@ -545,6 +587,10 @@ mod tests {
         let h = history(&jdir).unwrap();
         assert_eq!(h.len(), 1);
         assert_eq!(h[0].from, "b");
-        assert_eq!(prune(&jdir, 10, Duration::ZERO).unwrap(), 1, "older than max age");
+        assert_eq!(
+            prune(&jdir, 10, Duration::ZERO).unwrap(),
+            1,
+            "older than max age"
+        );
     }
 }

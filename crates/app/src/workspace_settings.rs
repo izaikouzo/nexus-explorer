@@ -30,9 +30,9 @@ use crate::explorer::ViewMode;
 use crate::keynav::KeyStop;
 use crate::scrollbar::ScrollbarDrag;
 use crate::settings::{
-    Accent, CustomColors, DarkShade, Density, FolderOrder, Language, LastTabAction, Material, NavScope,
-    NewTabAction, Renderer, Settings, SettingsStore, SortBy, StartLocation, TabLayout, ThemeMode,
-    Tint,
+    Accent, CustomColors, DarkShade, Density, FolderOrder, Language, LastTabAction, Material,
+    NavScope, NewTabAction, Renderer, Settings, SettingsStore, SortBy, StartLocation, TabLayout,
+    ThemeMode, Tint,
 };
 use crate::text_input::{InputEvent, TextInput};
 use crate::theme::{self, UiFont as _};
@@ -1485,7 +1485,14 @@ impl Workspace {
             t!("settings.scheme_desc"),
             look_summary(theme::signal(), scheme_label(&s.scheme)),
             page.expanded.contains("scheme"),
-            scheme_body(s, &page.radios[3], keys(&page.radios[3]), &page.custom_inputs, window, cx),
+            scheme_body(
+                s,
+                &page.radios[3],
+                keys(&page.radios[3]),
+                &page.custom_inputs,
+                window,
+                cx,
+            ),
             cx,
         ));
         appearance.extend(material);
@@ -3556,7 +3563,7 @@ fn scheme_body(
                             st.custom_colors =
                                 CustomColors::from_array(theme::current_colors().map(Some));
                         }
-                        st.scheme = id.to_owned();
+                        id.clone_into(&mut st.scheme);
                         st.accent = Accent::Arke;
                         st.tint = Tint::None;
                     }
@@ -3633,9 +3640,15 @@ fn custom_editor(
             let target = if ix == 3 { 7.0 } else { 4.5 };
             let ratio_text = format!("{ratio:.1}");
             if ratio >= target {
-                (t!("custom.contrast_ok", ratio = ratio_text).into_owned(), false)
+                (
+                    t!("custom.contrast_ok", ratio = ratio_text).into_owned(),
+                    false,
+                )
             } else {
-                (t!("custom.contrast_low", ratio = ratio_text).into_owned(), true)
+                (
+                    t!("custom.contrast_low", ratio = ratio_text).into_owned(),
+                    true,
+                )
             }
         });
         div()

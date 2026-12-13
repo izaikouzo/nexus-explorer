@@ -225,10 +225,19 @@ pub(crate) struct CustomColors {
 impl CustomColors {
     /// In `theme::set_custom`'s order.
     pub(crate) const fn as_array(self) -> [Option<u32>; 6] {
-        [self.frame, self.paper, self.menu, self.text, self.accent, self.danger]
+        [
+            self.frame,
+            self.paper,
+            self.menu,
+            self.text,
+            self.accent,
+            self.danger,
+        ]
     }
 
-    pub(crate) const fn from_array([frame, paper, menu, text, accent, danger]: [Option<u32>; 6]) -> Self {
+    pub(crate) const fn from_array(
+        [frame, paper, menu, text, accent, danger]: [Option<u32>; 6],
+    ) -> Self {
         Self {
             frame,
             paper,
@@ -1879,7 +1888,10 @@ mod tests {
     fn a_first_run_keeps_nexus_running_from_sign_in_and_a_file_keeps_its_own() {
         let first = Settings::first_run();
         assert!(first.keep_running && first.autostart && first.tray_icon);
-        assert!(!first.open_folders_in_arke, "taking over File Explorer stays opt-in");
+        assert!(
+            !first.open_folders_in_arke,
+            "taking over File Explorer stays opt-in"
+        );
         let default = Settings::default();
         assert!(!default.keep_running && !default.autostart);
         // A file from before, without the fields, stays off.
@@ -1889,7 +1901,10 @@ mod tests {
 
     #[test]
     fn the_renderer_is_read_from_the_settings_text_alone() {
-        assert_eq!(renderer_in(r#"{"theme":"dark","renderer":"cpu"}"#), Renderer::Cpu);
+        assert_eq!(
+            renderer_in(r#"{"theme":"dark","renderer":"cpu"}"#),
+            Renderer::Cpu
+        );
         assert_eq!(renderer_in(r#"{"renderer":"auto"}"#), Renderer::Auto);
         assert_eq!(renderer_in(r#"{"renderer":"gpu"}"#), Renderer::Auto);
         assert_eq!(renderer_in("{}"), Renderer::Auto);
@@ -2535,10 +2550,7 @@ mod tests {
         assert_eq!(old.pinned, [PathBuf::from(r"D:\x")]);
         assert_eq!(old.tab_layout, TabLayout::Vertical);
         assert!(
-            old.show_extensions
-                && old.show_thumbnails
-                && old.fast_recycle
-                && old.fast_copy,
+            old.show_extensions && old.show_thumbnails && old.fast_recycle && old.fast_copy,
             "new switches default to on"
         );
         assert!(

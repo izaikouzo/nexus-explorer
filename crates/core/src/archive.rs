@@ -1541,14 +1541,26 @@ mod tests {
         let progress = |_: ExtractProgress| {};
         let target = sb.0.join("big.bin");
         let body = vec![0u8; 1000];
-        let result = write_new_file(&target, &body[..], Some(10), &mut |_| {}, &opts(&cancel, &progress));
+        let result = write_new_file(
+            &target,
+            &body[..],
+            Some(10),
+            &mut |_| {},
+            &opts(&cancel, &progress),
+        );
         assert!(
             matches!(result, Err(ArchiveError::LargerThanStated { .. })),
             "{:?}",
             result.err()
         );
         assert!(!target.exists(), "the partial file goes");
-        let fits = write_new_file(&target, &body[..10], Some(10), &mut |_| {}, &opts(&cancel, &progress));
+        let fits = write_new_file(
+            &target,
+            &body[..10],
+            Some(10),
+            &mut |_| {},
+            &opts(&cancel, &progress),
+        );
         assert!(matches!(fits, Ok(Written::Done)));
         assert_eq!(fs::read(&target).unwrap().len(), 10);
     }

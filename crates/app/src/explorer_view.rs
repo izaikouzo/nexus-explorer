@@ -938,10 +938,10 @@ impl Explorer {
             if let Some(git) = &self.git {
                 let mut branch = t!("git.branch", name = git.branch).into_owned();
                 if git.ahead > 0 {
-                    branch.push_str(&format!(" \u{2191}{}", git.ahead));
+                    let _ = write!(branch, " \u{2191}{}", git.ahead);
                 }
                 if git.behind > 0 {
-                    branch.push_str(&format!(" \u{2193}{}", git.behind));
+                    let _ = write!(branch, " \u{2193}{}", git.behind);
                 }
                 parts.push(branch);
             }
@@ -1249,6 +1249,7 @@ impl Explorer {
     }
 
     /// `tips`: which of the rows get a tooltip with their whole name (column view names cut off).
+    #[allow(clippy::too_many_lines, reason = "one row of every column")]
     pub(super) fn render_rows(
         &mut self,
         range: Range<usize>,
@@ -1289,8 +1290,7 @@ impl Explorer {
             .map(|entry| {
                 tag_dir
                     .as_ref()
-                    .map(|dir| crate::tags::colors_of(cx, &dir.join(&*entry.name)))
-                    .unwrap_or_default()
+                    .map_or_default(|dir| crate::tags::colors_of(cx, &dir.join(&*entry.name)))
             })
             .collect();
         // Nexus M06: each visible row's Git state.
@@ -1298,9 +1298,12 @@ impl Explorer {
             .clone()
             .filter_map(|ix| entries.get(ix))
             .map(|entry| {
-                self.git.as_ref().zip(tag_dir.as_ref()).and_then(|(git, dir)| {
-                    crate::git_status::state_for_child(git, dir, &entry.name)
-                })
+                self.git
+                    .as_ref()
+                    .zip(tag_dir.as_ref())
+                    .and_then(|(git, dir)| {
+                        crate::git_status::state_for_child(git, dir, &entry.name)
+                    })
             })
             .collect();
         let rows = range
@@ -4201,12 +4204,12 @@ fn tag_dots(colors: &[u32]) -> Option<gpui::Div> {
             .flex()
             .items_center()
             .gap(px(3.))
-            .children(
-                colors
-                    .iter()
-                    .take(3)
-                    .map(|&c| div().size(px(8.)).rounded(theme::R_FULL).bg(theme::swatch(c))),
-            )
+            .children(colors.iter().take(3).map(|&c| {
+                div()
+                    .size(px(8.))
+                    .rounded(theme::R_FULL)
+                    .bg(theme::swatch(c))
+            }))
     })
 }
 

@@ -8,6 +8,7 @@
 //! settings are never touched. The walk takes as long as a first build without the service.
 
 use std::collections::{HashMap, HashSet};
+use std::fmt::Write as _;
 use std::io::Write as _;
 use std::path::{Component, Path, PathBuf};
 use std::process::ExitCode;
@@ -58,7 +59,9 @@ pub(crate) fn run(out: Option<&Path>) -> ExitCode {
 
 fn compare() -> Result<String, String> {
     if !arke_indexd::client::installed() {
-        return Err("the search service isn't installed: there is no MFT listing to compare".into());
+        return Err(
+            "the search service isn't installed: there is no MFT listing to compare".into(),
+        );
     }
     let defaults = Settings::default();
     let roots = crate::global_search::without_skipped(
@@ -76,7 +79,8 @@ fn compare() -> Result<String, String> {
         let mft_time = build(&roots, &mft_file, true, &defaults);
         let walk_time = build(&roots, &walk_file, false, &defaults);
         let mft = Index::open(&mft_file).map_err(|e| format!("cannot open the MFT index: {e}"))?;
-        let walk = Index::open(&walk_file).map_err(|e| format!("cannot open the walk index: {e}"))?;
+        let walk =
+            Index::open(&walk_file).map_err(|e| format!("cannot open the walk index: {e}"))?;
         Ok(report(&roots, &mft, mft_time, &walk, walk_time))
     })();
     let _ = std::fs::remove_dir_all(&dir);
@@ -88,9 +92,7 @@ fn build(roots: &[PathBuf], cache: &Path, service: bool, defaults: &Settings) ->
     let options = crate::global_search::local_index_options(
         roots.to_vec(),
         Some(cache.to_path_buf()),
-        service.then(|| {
-            Arc::new(arke_indexd::client::ServiceJournal::new()) as Arc<dyn Journal>
-        }),
+        service.then(|| Arc::new(arke_indexd::client::ServiceJournal::new()) as Arc<dyn Journal>),
         Arc::new(|| true),
         defaults.search_skip_build_dirs,
         defaults.search_excluded.clone(),
@@ -125,7 +127,10 @@ fn group_of(path: &str) -> String {
     let mut group = PathBuf::new();
     // The drive (`c:`) and the root (`\`) come first.
     for part in Path::new(path).components().take(GROUP_DEPTH + 2) {
-        if matches!(part, Component::Prefix(_) | Component::RootDir | Component::Normal(_)) {
+        if matches!(
+            part,
+            Component::Prefix(_) | Component::RootDir | Component::Normal(_)
+        ) {
             group.push(part.as_os_str());
         }
     }
@@ -163,7 +168,8 @@ fn report(
     let walk_paths = paths(walk);
     let mut text = String::new();
     let roots: Vec<String> = roots.iter().map(|r| r.display().to_string()).collect();
-    text.push_str(&format!(
+    let _ = write!(
+        text,
         "Nexus index comparison ({})\nroots: {}\nservice (MFT): {} items, {:.1} s\nwalk: {} \
          items, {:.1} s\n",
         crate::build_info::VERSION,
@@ -172,21 +178,25 @@ fn report(
         mft_time.as_secs_f32(),
         walk.len(),
         walk_time.as_secs_f32(),
-    ));
+    );
     for (title, a, b) in [
         ("only in the walk", &walk_paths, &mft_paths),
         ("only in the service (MFT)", &mft_paths, &walk_paths),
     ] {
         let (total, groups) = missing(a, b);
-        text.push_str(&format!("\n== {title}: {total} items\n"));
+        let _ = writeln!(text, "\n== {title}: {total} items");
         for (group, count, samples) in groups.iter().take(GROUPS_SHOWN) {
-            text.push_str(&format!("{count:>8}  {group}\n"));
+            let _ = writeln!(text, "{count:>8}  {group}");
             for sample in samples {
-                text.push_str(&format!("            {sample}\n"));
+                let _ = writeln!(text, "            {sample}");
             }
         }
         if groups.len() > GROUPS_SHOWN {
-            text.push_str(&format!("          ... {} more folders\n", groups.len() - GROUPS_SHOWN));
+            let _ = writeln!(
+                text,
+                "          ... {} more folders",
+                groups.len() - GROUPS_SHOWN
+            );
         }
     }
     text
@@ -198,7 +208,11 @@ mod tests {
 
     #[test]
     fn differences_are_counted_by_folder() {
-        let set = |list: &[&str]| list.iter().map(|s| (*s).to_string()).collect::<HashSet<_>>();
+        let set = |list: &[&str]| {
+            list.iter()
+                .map(|s| (*s).to_string())
+                .collect::<HashSet<_>>()
+        };
         let walk = set(&[
             r"c:\users\me\appdata\a\1",
             r"c:\users\me\appdata\a\2",

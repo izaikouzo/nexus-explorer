@@ -140,6 +140,7 @@ impl Workspace {
     )]
     /// The sidebar's Tags row (Nexus), under the Shelf, once anything has a tag: opens the tag
     /// list.
+    #[allow(clippy::unused_self, reason = "a render method like the Shelf's")]
     pub(super) fn render_tags_row(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         if !crate::tags::any_tagged(cx) {
             return None;
@@ -190,6 +191,10 @@ impl Workspace {
         )
     }
 
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one element tree, easier to read in one piece"
+    )]
     pub(super) fn render_shelf(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let held = ShelfStore::global(cx).read(cx).shelf().clone();
         let present: Vec<PathBuf> = held.present();

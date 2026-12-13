@@ -112,7 +112,7 @@ pub struct RenameSpec {
 
 impl RenameSpec {
     /// A spec with the stem only, no siblings and no date.
-    pub fn new(mode: Mode) -> Self {
+    pub const fn new(mode: Mode) -> Self {
         Self {
             mode,
             include_ext: false,
@@ -141,7 +141,7 @@ pub enum RenameError {
 
 impl RenameError {
     /// Translation key of the reason shown in the preview.
-    pub fn key(&self) -> &'static str {
+    pub const fn key(&self) -> &'static str {
         match self {
             Self::Empty => "bulk_rename.err_empty",
             Self::InvalidChars => "bulk_rename.err_chars",
@@ -214,13 +214,12 @@ pub fn expand_template(pattern: &str, mut lookup: impl FnMut(&str) -> Option<Str
             return out;
         };
         let tok = &after[..close];
-        match lookup(tok) {
-            Some(text) => out.push_str(&text),
-            None => {
-                out.push('{');
-                out.push_str(tok);
-                out.push('}');
-            }
+        if let Some(text) = lookup(tok) {
+            out.push_str(&text);
+        } else {
+            out.push('{');
+            out.push_str(tok);
+            out.push('}');
         }
         rest = &after[close + 1..];
     }
@@ -228,7 +227,14 @@ pub fn expand_template(pattern: &str, mut lookup: impl FnMut(&str) -> Option<Str
     out
 }
 
-fn expand_pattern(pattern: &str, n: i64, stem: &str, ext: &str, item: &RenameItem, today: &str) -> String {
+fn expand_pattern(
+    pattern: &str,
+    n: i64,
+    stem: &str,
+    ext: &str,
+    item: &RenameItem,
+    today: &str,
+) -> String {
     expand_template(pattern, |tok| match tok {
         "name" => Some(stem.to_string()),
         "ext" => Some(ext.trim_start_matches('.').to_string()),
@@ -254,16 +260,20 @@ pub fn validate(name: &str) -> Result<(), RenameError> {
     if name.trim().is_empty() {
         return Err(RenameError::Empty);
     }
-    if name
-        .chars()
-        .any(|c| matches!(c, '<' | '>' | ':' | '"' | '/' | '\\' | '|' | '?' | '*') || (c as u32) < 32)
-    {
+    if name.chars().any(|c| {
+        matches!(c, '<' | '>' | ':' | '"' | '/' | '\\' | '|' | '?' | '*') || (c as u32) < 32
+    }) {
         return Err(RenameError::InvalidChars);
     }
     if name.ends_with('.') || name.ends_with(' ') {
         return Err(RenameError::TrailingDotSpace);
     }
-    let base = name.split('.').next().unwrap_or("").trim_end().to_uppercase();
+    let base = name
+        .split('.')
+        .next()
+        .unwrap_or("")
+        .trim_end()
+        .to_uppercase();
     if RESERVED.contains(&base.as_str()) {
         return Err(RenameError::Reserved);
     }
@@ -287,13 +297,24 @@ fn find_regex(spec: &RenameSpec) -> Option<Result<regex::Regex, RenameError>> {
     if find.is_empty() {
         return None;
     }
-    let pat = if *regex { find.clone() } else { regex::escape(find) };
+    let pat = if *regex {
+        find.clone()
+    } else {
+        regex::escape(find)
+    };
     Some(
         RegexBuilder::new(&pat)
             .case_insensitive(*case_insensitive)
             .build()
             .map_err(|e| {
-                RenameError::BadRegex(e.to_string().lines().last().unwrap_or("").trim().to_string())
+                RenameError::BadRegex(
+                    e.to_string()
+                        .lines()
+                        .last()
+                        .unwrap_or("")
+                        .trim()
+                        .to_string(),
+                )
             }),
     )
 }
@@ -329,7 +350,8 @@ fn transform(
             start,
             step,
         } => {
-            let n = start.saturating_add(step.saturating_mul(idx as i64));
+            let n =
+                start.saturating_add(step.saturating_mul(i64::try_from(idx).unwrap_or(i64::MAX)));
             let name_tok = if spec.include_ext {
                 item.name.as_str()
             } else {
@@ -540,22 +562,38 @@ mod tests {
 
     #[test]
     fn a_name_with_characters_windows_refuses_is_tidied_as_written() {
-        assert_eq!(tidy_name("Report: draft 2026?.txt"), "Report - draft 2026.txt");
+        assert_eq!(
+            tidy_name("Report: draft 2026?.txt"),
+            "Report - draft 2026.txt"
+        );
         assert_eq!(tidy_name("Notes: Q4 \"final\""), "Notes - Q4 'final'");
-        assert_eq!(tidy_name("Episode 1 : The Beginning"), "Episode 1 - The Beginning");
+        assert_eq!(
+            tidy_name("Episode 1 : The Beginning"),
+            "Episode 1 - The Beginning"
+        );
         assert_eq!(tidy_name("AC/DC 1\\2 | live"), "AC-DC 1-2 - live");
         assert_eq!(tidy_name("what? <why>*"), "what why");
         assert_eq!(tidy_name("trailing dots..  "), "trailing dots");
         assert_eq!(tidy_name("a\tb"), "ab");
-        assert_eq!(tidy_name("報告書：2026.txt"), "報告書：2026.txt", "full-width colon is allowed");
+        assert_eq!(
+            tidy_name("報告書：2026.txt"),
+            "報告書：2026.txt",
+            "full-width colon is allowed"
+        );
         assert_eq!(tidy_name("???"), "");
     }
 
     #[test]
     fn counter_padding_and_step() {
-        let r = names(compute(&items(&["a.jpg", "b.jpg", "c.png"]), &pat("旅行_{n:03}", 1, 1)));
+        let r = names(compute(
+            &items(&["a.jpg", "b.jpg", "c.png"]),
+            &pat("旅行_{n:03}", 1, 1),
+        ));
         assert_eq!(r, ["旅行_001.jpg", "旅行_002.jpg", "旅行_003.png"]);
-        let r = names(compute(&items(&["a.txt", "b.txt"]), &pat("{n:02}-{name}", 10, 5)));
+        let r = names(compute(
+            &items(&["a.txt", "b.txt"]),
+            &pat("{n:02}-{name}", 10, 5),
+        ));
         assert_eq!(r, ["10-a.txt", "15-b.txt"]);
         let r = names(compute(&items(&["x.txt", "y.txt"]), &pat("f{n}", 99, 1)));
         assert_eq!(r, ["f99.txt", "f100.txt"]);
@@ -563,28 +601,49 @@ mod tests {
 
     #[test]
     fn pattern_ext_dates_and_unknown_tokens() {
-        assert_eq!(names(compute(&items(&["a.b"]), &pat("{ext}{foo}", 1, 1))), ["b{foo}.b"]);
+        assert_eq!(
+            names(compute(&items(&["a.b"]), &pat("{ext}{foo}", 1, 1))),
+            ["b{foo}.b"]
+        );
         let mut s = pat("{name}.{ext}", 1, 1);
         s.include_ext = true;
         assert_eq!(names(compute(&items(&["a.b"]), &s)), ["a.b.b"]);
         let it = vec![RenameItem::new("a.txt", false).with_dates("2023-11-14", "2020-09-13")];
         let mut s = pat("{date}_{created}_{today}", 1, 1);
         s.today = "2026-12-06".into();
-        assert_eq!(names(compute(&it, &s)), ["2023-11-14_2020-09-13_2026-12-06.txt"]);
+        assert_eq!(
+            names(compute(&it, &s)),
+            ["2023-11-14_2020-09-13_2026-12-06.txt"]
+        );
     }
 
     #[test]
     fn find_replace_plain_and_case() {
         assert_eq!(
-            names(compute(&items(&["IMG_1.jpg", "img_2.jpg"]), &fr("img", "写真", true, false))),
+            names(compute(
+                &items(&["IMG_1.jpg", "img_2.jpg"]),
+                &fr("img", "写真", true, false)
+            )),
             ["写真_1.jpg", "写真_2.jpg"]
         );
         assert_eq!(
-            names(compute(&items(&["IMG_1.jpg", "img_2.jpg"]), &fr("img", "写真", false, false))),
+            names(compute(
+                &items(&["IMG_1.jpg", "img_2.jpg"]),
+                &fr("img", "写真", false, false)
+            )),
             ["IMG_1.jpg", "写真_2.jpg"]
         );
-        assert_eq!(names(compute(&items(&["a.txt"]), &fr("a", "$1", false, false))), ["$1.txt"]);
-        assert_eq!(names(compute(&items(&["txt.txt"]), &fr("txt", "doc", false, false))), ["doc.txt"]);
+        assert_eq!(
+            names(compute(&items(&["a.txt"]), &fr("a", "$1", false, false))),
+            ["$1.txt"]
+        );
+        assert_eq!(
+            names(compute(
+                &items(&["txt.txt"]),
+                &fr("txt", "doc", false, false)
+            )),
+            ["doc.txt"]
+        );
         let mut s = fr("txt", "md", false, false);
         s.include_ext = true;
         assert_eq!(names(compute(&items(&["txt.txt"]), &s)), ["md.md"]);
@@ -593,7 +652,10 @@ mod tests {
     #[test]
     fn regex_groups_and_bad_regex() {
         let s = fr(r"(\d{4})-(\d{2})-(\d{2})", "$3.$2.$1", false, true);
-        assert_eq!(names(compute(&items(&["報告 2024-03-15.pdf"]), &s)), ["報告 15.03.2024.pdf"]);
+        assert_eq!(
+            names(compute(&items(&["報告 2024-03-15.pdf"]), &s)),
+            ["報告 15.03.2024.pdf"]
+        );
         assert!(matches!(
             compute(&items(&["a"]), &fr("(", "", false, true))[0],
             Err(RenameError::BadRegex(_))
@@ -603,10 +665,19 @@ mod tests {
     #[test]
     fn case_modes() {
         let c = |k| RenameSpec::new(Mode::Case(k));
-        assert_eq!(names(compute(&items(&["Hello World.TXT"]), &c(CaseKind::Upper))), ["HELLO WORLD.TXT"]);
-        assert_eq!(names(compute(&items(&["Hello World.TXT"]), &c(CaseKind::Lower))), ["hello world.TXT"]);
         assert_eq!(
-            names(compute(&items(&["hELLO wORLD-foo_bar.txt"]), &c(CaseKind::Title))),
+            names(compute(&items(&["Hello World.TXT"]), &c(CaseKind::Upper))),
+            ["HELLO WORLD.TXT"]
+        );
+        assert_eq!(
+            names(compute(&items(&["Hello World.TXT"]), &c(CaseKind::Lower))),
+            ["hello world.TXT"]
+        );
+        assert_eq!(
+            names(compute(
+                &items(&["hELLO wORLD-foo_bar.txt"]),
+                &c(CaseKind::Title)
+            )),
             ["Hello World-Foo_Bar.txt"]
         );
         let mut s = c(CaseKind::Lower);
@@ -620,7 +691,10 @@ mod tests {
             prefix: "新_".into(),
             suffix: "_v2".into(),
         });
-        assert_eq!(names(compute(&items(&["a.txt", ".env"]), &s)), ["新_a_v2.txt", "新_.env_v2"]);
+        assert_eq!(
+            names(compute(&items(&["a.txt", ".env"]), &s)),
+            ["新_a_v2.txt", "新_.env_v2"]
+        );
     }
 
     /// Rule 1: a taken name is numbered, never refused and never overwritten.
@@ -633,7 +707,10 @@ mod tests {
             r.iter().map(|p| p.name.as_str()).collect::<Vec<_>>(),
             ["同じ.txt", "同じ_2.txt", "同じ_3.txt"]
         );
-        assert_eq!(r.iter().map(|p| p.numbered).collect::<Vec<_>>(), [false, true, true]);
+        assert_eq!(
+            r.iter().map(|p| p.numbered).collect::<Vec<_>>(),
+            [false, true, true]
+        );
         // A sibling outside the batch (any case) takes the name and the first number.
         let mut s = pat("keep", 1, 1);
         s.existing = vec!["KEEP".into(), "keep_2".into()];
@@ -645,7 +722,10 @@ mod tests {
             })
         );
         // A batch item that keeps its name keeps it taken.
-        let r = names(compute(&items(&["x.txt", "y.txt"]), &fr("y", "x", false, false)));
+        let r = names(compute(
+            &items(&["x.txt", "y.txt"]),
+            &fr("y", "x", false, false),
+        ));
         assert_eq!(r, ["x.txt", "x_2.txt"]);
         // Folders are numbered at the end of the whole name.
         let it = vec![RenameItem::new("a.b", true), RenameItem::new("c.d", true)];
@@ -655,11 +735,20 @@ mod tests {
     /// Rule 4 of the spec (R4): an invalid name is reported with its reason and keeps its old name.
     #[test]
     fn invalid_names_are_refused_with_a_reason() {
-        assert_eq!(compute(&items(&["a.txt"]), &pat("x:y", 1, 1))[0], Err(RenameError::InvalidChars));
-        assert_eq!(compute(&items(&["a"]), &pat("con", 1, 1))[0], Err(RenameError::Reserved));
+        assert_eq!(
+            compute(&items(&["a.txt"]), &pat("x:y", 1, 1))[0],
+            Err(RenameError::InvalidChars)
+        );
+        assert_eq!(
+            compute(&items(&["a"]), &pat("con", 1, 1))[0],
+            Err(RenameError::Reserved)
+        );
         assert_eq!(validate("NUL.txt"), Err(RenameError::Reserved));
         assert_eq!(validate("console"), Ok(()));
-        assert_eq!(compute(&items(&["a"]), &pat("", 1, 1))[0], Err(RenameError::Empty));
+        assert_eq!(
+            compute(&items(&["a"]), &pat("", 1, 1))[0],
+            Err(RenameError::Empty)
+        );
         assert_eq!(validate("a."), Err(RenameError::TrailingDotSpace));
         assert_eq!(validate(&"あ".repeat(256)), Err(RenameError::TooLong));
         assert_eq!(RenameError::Reserved.key(), "bulk_rename.err_reserved");
@@ -674,10 +763,18 @@ mod tests {
     fn swaps_and_chains_are_planned_safely() {
         let r = compute(&items(&["a", "b"]), &pat("{n}", 2, -1));
         assert_eq!(names(r), ["2", "1"]);
-        let pairs = vec![("a".to_string(), "b".to_string()), ("b".to_string(), "a".to_string())];
+        let pairs = vec![
+            ("a".to_string(), "b".to_string()),
+            ("b".to_string(), "a".to_string()),
+        ];
         assert_eq!(
             plan(&pairs, |i| format!("~tmp{i}")),
-            vec![st("a", "~tmp0"), st("b", "~tmp1"), st("~tmp0", "b"), st("~tmp1", "a")]
+            vec![
+                st("a", "~tmp0"),
+                st("b", "~tmp1"),
+                st("~tmp0", "b"),
+                st("~tmp1", "a")
+            ]
         );
         // Two items given the same name: the second is numbered.
         let r = compute(&items(&["a", "b"]), &fr("^(a|b)$", "x", false, true));
@@ -689,12 +786,18 @@ mod tests {
             ("same".into(), "same".into()),
         ];
         let steps = plan(&pairs, |i| format!("~t{i}"));
-        let mut fs: HashSet<String> = ["a", "b", "x", "same"].iter().map(|s| s.to_string()).collect();
+        let mut fs: HashSet<String> = ["a", "b", "x", "same"]
+            .iter()
+            .map(ToString::to_string)
+            .collect();
         for Step { from, to } in steps {
             assert!(fs.remove(&from), "missing {from}");
             assert!(fs.insert(to.clone()), "overwrite {to}");
         }
-        let want: HashSet<String> = ["b", "c", "y", "same"].iter().map(|s| s.to_string()).collect();
+        let want: HashSet<String> = ["b", "c", "y", "same"]
+            .iter()
+            .map(ToString::to_string)
+            .collect();
         assert_eq!(fs, want);
         // Case only: direct, no temporary name.
         assert_eq!(
@@ -710,7 +813,10 @@ mod attempted_tests {
 
     #[test]
     fn a_refused_name_can_still_be_shown() {
-        let items = [RenameItem::new("a.txt", false), RenameItem::new("b.txt", false)];
+        let items = [
+            RenameItem::new("a.txt", false),
+            RenameItem::new("b.txt", false),
+        ];
         let spec = RenameSpec::new(Mode::FindReplace {
             find: "a".into(),
             replace: "x:y".into(),

@@ -1783,7 +1783,10 @@ fn chinese_file_names_sort_without_panic(cx: &mut TestAppContext) {
     assert_eq!(got.len(), 5, "{got:?}");
     assert_eq!(got[0], "專案", "folders first: {got:?}");
     let at = |name: &str| got.iter().position(|n| n == name).expect(name);
-    assert!(at("報告_2.docx") < at("報告_10.docx"), "numbers as numbers: {got:?}");
+    assert!(
+        at("報告_2.docx") < at("報告_10.docx"),
+        "numbers as numbers: {got:?}"
+    );
     for name in ["報表_10.xlsx", "照片.png"] {
         let _ = at(name);
     }

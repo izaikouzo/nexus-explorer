@@ -264,11 +264,7 @@ impl GlobalSearch {
 
     /// Starts the local drives' service. `before`: the service of the scope before it changed,
     /// and the exclusions it had ([`IndexOptions::previously_excluded`]).
-    fn start(
-        &mut self,
-        before: Option<(Arc<IndexService>, Vec<PathBuf>)>,
-        cx: &mut Context<Self>,
-    ) {
+    fn start(&mut self, before: Option<(Arc<IndexService>, Vec<PathBuf>)>, cx: &mut Context<Self>) {
         let fs = Arc::clone(&self.fs);
         let shell = Arc::clone(&self.shell);
         let roots = self.roots.clone();

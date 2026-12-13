@@ -26,7 +26,7 @@ pub(crate) struct Group {
 
 impl Group {
     /// Bytes the copies take beyond one of them.
-    pub(crate) fn spare(&self) -> u64 {
+    pub(crate) const fn spare(&self) -> u64 {
         self.size * (self.paths.len() as u64 - 1)
     }
 }
@@ -49,7 +49,8 @@ pub(crate) struct Found {
 pub(crate) fn find(root: &Path, cancel: &AtomicBool, progress: &dyn Fn(usize)) -> Found {
     let mut found = Found::default();
     // 1. Every file, by size.
-    let mut by_size: std::collections::HashMap<u64, Vec<PathBuf>> = std::collections::HashMap::new();
+    let mut by_size: std::collections::HashMap<u64, Vec<PathBuf>> =
+        std::collections::HashMap::new();
     let mut dirs = vec![root.to_path_buf()];
     'walk: while let Some(dir) = dirs.pop() {
         let Ok(entries) = std::fs::read_dir(&dir) else {
@@ -102,9 +103,11 @@ pub(crate) fn find(root: &Path, cancel: &AtomicBool, progress: &dyn Fn(usize)) -
             }
         }
     }
-    found
-        .groups
-        .sort_by(|a, b| b.spare().cmp(&a.spare()).then_with(|| a.paths.cmp(&b.paths)));
+    found.groups.sort_by(|a, b| {
+        b.spare()
+            .cmp(&a.spare())
+            .then_with(|| a.paths.cmp(&b.paths))
+    });
     found
 }
 
@@ -117,14 +120,20 @@ fn skipped(meta: &std::fs::Metadata) -> bool {
     const RECALL_ON_OPEN: u32 = 0x4_0000;
     const RECALL_ON_DATA_ACCESS: u32 = 0x40_0000;
     meta.file_type().is_symlink()
-        || meta.file_attributes() & (REPARSE_POINT | OFFLINE | RECALL_ON_OPEN | RECALL_ON_DATA_ACCESS)
+        || meta.file_attributes()
+            & (REPARSE_POINT | OFFLINE | RECALL_ON_OPEN | RECALL_ON_DATA_ACCESS)
             != 0
 }
 
 /// `paths` grouped by the digest of their first `limit` bytes (all of them for `None`); only
 /// groups of two or more.
-fn same_digest(paths: &[PathBuf], limit: Option<usize>, unreadable: &mut usize) -> Vec<Vec<PathBuf>> {
-    let mut by_digest: std::collections::HashMap<[u8; 32], Vec<PathBuf>> = std::collections::HashMap::new();
+fn same_digest(
+    paths: &[PathBuf],
+    limit: Option<usize>,
+    unreadable: &mut usize,
+) -> Vec<Vec<PathBuf>> {
+    let mut by_digest: std::collections::HashMap<[u8; 32], Vec<PathBuf>> =
+        std::collections::HashMap::new();
     for path in paths {
         match digest(path, limit) {
             Ok(d) => by_digest.entry(d).or_default().push(path.clone()),
@@ -169,25 +178,36 @@ mod tests {
         let big = vec![7u8; 100_000];
         std::fs::write(p("d.bin"), &big).unwrap();
         std::fs::write(p("sub/e.bin"), &big).unwrap();
-        let mut tail = big.clone();
+        let mut tail = big;
         *tail.last_mut().unwrap() = 8; // the same first 64 KB, not the same whole
         std::fs::write(p("f.bin"), &tail).unwrap();
 
         let calls = std::cell::Cell::new(0);
-        let found = find(dir.path(), &AtomicBool::new(false), &|_| calls.set(calls.get() + 1));
+        let found = find(dir.path(), &AtomicBool::new(false), &|_| {
+            calls.set(calls.get() + 1);
+        });
         assert_eq!(found.files, 8);
         assert!(!found.capped);
         assert!(calls.get() >= 1, "progress heard at the end");
         assert_eq!(
             found.groups,
             [
-                Group { size: 100_000, paths: vec![p("d.bin"), p("sub").join("e.bin")] },
-                Group { size: 5, paths: vec![p("a.txt"), p("sub").join("b.txt")] },
+                Group {
+                    size: 100_000,
+                    paths: vec![p("d.bin"), p("sub").join("e.bin")]
+                },
+                Group {
+                    size: 5,
+                    paths: vec![p("a.txt"), p("sub").join("b.txt")]
+                },
             ]
         );
         assert_eq!(found.groups[0].spare(), 100_000);
 
         let cancelled = find(dir.path(), &AtomicBool::new(true), &|_| {});
-        assert!(cancelled.groups.is_empty(), "cancelled before anything was read");
+        assert!(
+            cancelled.groups.is_empty(),
+            "cancelled before anything was read"
+        );
     }
 }

@@ -7,7 +7,8 @@ use std::path::PathBuf;
 
 use arke_core::tags::{TagDef, Tagged};
 use gpui::{
-    App, ClickEvent, Context, EventEmitter, FocusHandle, Focusable, KeyBinding, Window, actions, div, prelude::*, px,
+    App, ClickEvent, Context, EventEmitter, FocusHandle, Focusable, KeyBinding, Window, actions,
+    div, prelude::*, px,
 };
 use rust_i18n::t;
 
@@ -66,6 +67,7 @@ impl TagListDialog {
         }
     }
 
+    #[allow(clippy::unused_self, reason = "a method like the other dialog actions")]
     fn close(&mut self, cx: &mut Context<Self>) {
         cx.emit(TagListEvent::Closed);
     }
@@ -134,7 +136,8 @@ fn chip(
         .text_size(theme::fs_12())
         .cursor_pointer()
         .when(on, |d| {
-            d.bg(theme::signal_wash()).border_color(theme::signal_line())
+            d.bg(theme::signal_wash())
+                .border_color(theme::signal_line())
         })
         .when(!on, |d| {
             d.border_color(theme::line()).hover(|s| s.bg(theme::wash()))
@@ -149,6 +152,10 @@ fn chip(
 }
 
 impl Render for TagListDialog {
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one element tree, easier to read in one piece"
+    )]
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let title = t!("tags.title").into_owned();
         let count = |id: u32| self.items.iter().filter(|i| i.tags.contains(&id)).count();
@@ -187,15 +194,14 @@ impl Render for TagListDialog {
             .enumerate()
             .map(|(ix, item)| {
                 let lost = self.is_lost(item);
-                let name = item
-                    .path
-                    .file_name()
-                    .map_or_else(|| item.path.display().to_string(), |n| n.to_string_lossy().into_owned());
+                let name = item.path.file_name().map_or_else(
+                    || item.path.display().to_string(),
+                    |n| n.to_string_lossy().into_owned(),
+                );
                 let folder = item
                     .path
                     .parent()
-                    .map(|p| p.display().to_string())
-                    .unwrap_or_default();
+                    .map_or_default(|p| p.display().to_string());
                 let colors: Vec<u32> = item
                     .tags
                     .iter()
@@ -220,16 +226,14 @@ impl Render for TagListDialog {
                                 cx.emit(TagListEvent::Reveal(path.clone()));
                             }))
                     })
-                    .child(
-                        div().flex_none().flex().gap(px(3.)).children(
-                            colors.into_iter().take(3).map(|c| {
-                                div()
-                                    .size(px(8.))
-                                    .rounded(theme::R_FULL)
-                                    .bg(theme::swatch(c))
-                            }),
-                        ),
-                    )
+                    .child(div().flex_none().flex().gap(px(3.)).children(
+                        colors.into_iter().take(3).map(|c| {
+                            div()
+                                .size(px(8.))
+                                .rounded(theme::R_FULL)
+                                .bg(theme::swatch(c))
+                        }),
+                    ))
                     .child(
                         div()
                             .flex_none()
@@ -346,7 +350,9 @@ impl Render for TagListDialog {
                                 t!("tags.forget_lost", count = lost).into_owned(),
                                 false,
                             )
-                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.forget_lost(cx))),
+                            .on_click(
+                                cx.listener(|this, _: &ClickEvent, _, cx| this.forget_lost(cx)),
+                            ),
                         )
                     })
                     .child(

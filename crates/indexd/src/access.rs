@@ -84,7 +84,10 @@ impl Access {
         let mut folders: Vec<&Path> = dir.ancestors().collect();
         // The root (`C:\`) and anything above it.
         folders.retain(|f| f.parent().is_some());
-        folders.iter().rev().all(|folder| self.can_list_path(folder))
+        folders
+            .iter()
+            .rev()
+            .all(|folder| self.can_list_path(folder))
     }
 
     fn can_list_path(&self, dir: &Path) -> bool {
@@ -157,9 +160,8 @@ fn file_security(path: &Path) -> Option<Vec<u64>> {
         .encode_utf16()
         .chain(std::iter::once(0))
         .collect();
-    let what = OWNER_SECURITY_INFORMATION.0
-        | GROUP_SECURITY_INFORMATION.0
-        | DACL_SECURITY_INFORMATION.0;
+    let what =
+        OWNER_SECURITY_INFORMATION.0 | GROUP_SECURITY_INFORMATION.0 | DACL_SECURITY_INFORMATION.0;
     let mut needed = 0u32;
     // SAFETY: wide is NUL-terminated; no buffer is passed, only the size is asked for.
     let _ = unsafe { GetFileSecurityW(PCWSTR(wide.as_ptr()), what, None, 0, &raw mut needed) };
@@ -238,7 +240,10 @@ mod tests {
         assert!(!access.can_list(&closed, 0));
         // Remembered by security id: the second folder with the same id isn't asked again.
         assert!(access.can_list(&open, 7));
-        assert!(access.can_list(&closed, 7), "id 7 was decided by the open folder");
+        assert!(
+            access.can_list(&closed, 7),
+            "id 7 was decided by the open folder"
+        );
         assert!(access.can_reach(&open.join("inside")));
         assert!(!access.can_reach(&closed.join("inside")));
         assert!(!access.can_list(&tmp.path().join("missing"), 0));

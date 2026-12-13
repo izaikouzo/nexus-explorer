@@ -1250,7 +1250,7 @@ impl Explorer {
         let cursor = self
             .cursor
             .and_then(|ix| view.get(ix).map(|e| Arc::clone(&e.name)));
-        let any_selected = self.selection.len() > 0;
+        let any_selected = !self.selection.is_empty();
         // Items of this folder only (not rows of folders expanded in the tree).
         let picked: Vec<&arke_core::Entry> = view
             .iter()
@@ -1270,20 +1270,20 @@ impl Explorer {
         let items: Vec<arke_core::bulk_rename::RenameItem> = picked
             .iter()
             .map(|e| {
-                arke_core::bulk_rename::RenameItem::new(&*e.name, e.is_dir_like())
-                    .with_dates(local_date(e.modified, offset), local_date(e.created, offset))
+                arke_core::bulk_rename::RenameItem::new(&*e.name, e.is_dir_like()).with_dates(
+                    local_date(e.modified, offset),
+                    local_date(e.created, offset),
+                )
             })
             .collect();
         let chosen: HashSet<String> = items.iter().map(|i| i.name.to_lowercase()).collect();
         // Every other name in the folder, from the disk: hidden or filtered-out names count too.
-        let existing: Vec<String> = std::fs::read_dir(&dir)
-            .map(|read| {
-                read.flatten()
-                    .map(|e| e.file_name().to_string_lossy().into_owned())
-                    .filter(|n| !chosen.contains(&n.to_lowercase()))
-                    .collect()
-            })
-            .unwrap_or_default();
+        let existing: Vec<String> = std::fs::read_dir(&dir).map_or_default(|read| {
+            read.flatten()
+                .map(|e| e.file_name().to_string_lossy().into_owned())
+                .filter(|n| !chosen.contains(&n.to_lowercase()))
+                .collect()
+        });
         let today = local_date(Some(std::time::SystemTime::now()), offset);
         cx.emit(super::ExplorerEvent::BulkRename(
             crate::bulk_rename_dialog::BulkRenameAsk {
@@ -1297,7 +1297,12 @@ impl Explorer {
 
     /// Looks for files with the same contents under the folder shown (Workspace shows them). Not
     /// for network or remote folders: reading every file there would be slow and costly.
-    pub(super) fn find_duplicates(&mut self, _: &FindDuplicates, _: &mut Window, cx: &mut Context<Self>) {
+    pub(super) fn find_duplicates(
+        &mut self,
+        _: &FindDuplicates,
+        _: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let Some(path) = self.current_path().map(std::path::Path::to_path_buf) else {
             return;
         };
@@ -1310,12 +1315,23 @@ impl Explorer {
     }
 
     /// Shows the user scripts folder (Nexus M06).
-    pub(super) fn open_scripts(&mut self, _: &OpenScriptsFolder, _: &mut Window, cx: &mut Context<Self>) {
+    pub(super) fn open_scripts(
+        &mut self,
+        _: &OpenScriptsFolder,
+        _: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         self.open_scripts_folder(cx);
     }
 
     /// Opens the rename history (Workspace shows it).
-    pub(super) fn rename_history(&mut self, _: &RenameHistory, _: &mut Window, cx: &mut Context<Self>) {
+    #[allow(clippy::unused_self, reason = "an action handler")]
+    pub(super) fn rename_history(
+        &mut self,
+        _: &RenameHistory,
+        _: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         cx.emit(super::ExplorerEvent::RenameHistory);
     }
 
@@ -1344,7 +1360,7 @@ impl Explorer {
             let _ = arke_core::rename_history::prune(
                 &journal,
                 200,
-                std::time::Duration::from_secs(30 * 24 * 3600),
+                std::time::Duration::from_hours(30 * 24),
             );
             let _ = tx.send(result);
         });
@@ -1437,8 +1453,7 @@ impl Explorer {
         crate::tags::follow(cx);
         match result {
             Err(e) => {
-                self.error =
-                    Some(t!("rename_history.failed", error = e.to_string()).into_owned());
+                self.error = Some(t!("rename_history.failed", error = e.to_string()).into_owned());
             }
             Ok(results) if results.is_empty() => {
                 self.notice = Some(t!("undo.nothing").into_owned());
@@ -2471,8 +2486,10 @@ fn changed_since(paths: &[PathBuf], done_at: std::time::SystemTime) -> Vec<Strin
         .iter()
         .filter(|p| changed(p))
         .map(|p| {
-            p.file_name()
-                .map_or_else(|| p.display().to_string(), |n| n.to_string_lossy().into_owned())
+            p.file_name().map_or_else(
+                || p.display().to_string(),
+                |n| n.to_string_lossy().into_owned(),
+            )
         })
         .collect()
 }
@@ -2493,10 +2510,13 @@ mod tests {
         let paths = [file.clone(), gone.clone()];
         assert_eq!(
             replaced_before(&paths, later),
-            (vec![gone.clone()], vec![file.clone()]),
+            (vec![gone], vec![file]),
             "there before the copy started: replaced"
         );
-        assert_eq!(replaced_before(&paths, earlier), (paths.to_vec(), Vec::new()));
+        assert_eq!(
+            replaced_before(&paths, earlier),
+            (paths.to_vec(), Vec::new())
+        );
     }
 
     #[test]
@@ -2508,15 +2528,32 @@ mod tests {
         std::fs::create_dir_all(p("folder").join("sub")).unwrap();
         std::fs::create_dir(p("empty")).unwrap();
         let done_at = std::time::SystemTime::now();
-        let all = [p("edited.txt"), p("same.txt"), p("folder"), p("empty"), p("gone.txt")];
-        assert!(changed_since(&all, done_at).is_empty(), "nothing changed yet");
+        let all = [
+            p("edited.txt"),
+            p("same.txt"),
+            p("folder"),
+            p("empty"),
+            p("gone.txt"),
+        ];
+        assert!(
+            changed_since(&all, done_at).is_empty(),
+            "nothing changed yet"
+        );
 
         let later = done_at + std::time::Duration::from_secs(60);
-        let edited = std::fs::File::options().write(true).open(p("edited.txt")).unwrap();
+        let edited = std::fs::File::options()
+            .write(true)
+            .open(p("edited.txt"))
+            .unwrap();
         edited.set_modified(later).unwrap();
         let deep = p("folder").join("sub").join("new.txt");
         std::fs::write(&deep, "b").unwrap();
-        std::fs::File::options().write(true).open(&deep).unwrap().set_modified(later).unwrap();
+        std::fs::File::options()
+            .write(true)
+            .open(&deep)
+            .unwrap()
+            .set_modified(later)
+            .unwrap();
         assert_eq!(changed_since(&all, done_at), ["edited.txt", "folder"]);
     }
 

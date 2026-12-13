@@ -101,7 +101,10 @@ fn handle(line: &str, api: &dyn Fn(&str) -> Vec<u8>) -> Option<String> {
         );
     };
     let id = msg.get("id").cloned();
-    let method = msg.get("method").and_then(Value::as_str).unwrap_or_default();
+    let method = msg
+        .get("method")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
     let params = msg.get("params").cloned().unwrap_or(Value::Null);
     let result = match method {
         "initialize" => json!({
@@ -115,7 +118,10 @@ fn handle(line: &str, api: &dyn Fn(&str) -> Vec<u8>) -> Option<String> {
         "ping" => json!({}),
         "tools/list" => json!({ "tools": tools() }),
         "tools/call" => {
-            let name = params.get("name").and_then(Value::as_str).unwrap_or_default();
+            let name = params
+                .get("name")
+                .and_then(Value::as_str)
+                .unwrap_or_default();
             let arguments = params.get("arguments").cloned().unwrap_or(Value::Null);
             let (text, is_error) = call_tool(name, &arguments, api);
             json!({ "content": [{ "type": "text", "text": text }], "isError": is_error })
@@ -156,7 +162,9 @@ fn request_for(name: &str, args: &Value) -> Result<Value, String> {
     match name {
         "nexus_state" => Ok(json!({ "v": 1, "cmd": "state", "selection": flag("selection") })),
         "nexus_open" => {
-            let path = text("path").filter(|p| !p.is_empty()).ok_or("path is required")?;
+            let path = text("path")
+                .filter(|p| !p.is_empty())
+                .ok_or("path is required")?;
             let mut request = json!({ "v": 1, "cmd": "open", "path": path });
             if flag("new_tab") {
                 request["new_tab"] = json!(true);
@@ -169,7 +177,9 @@ fn request_for(name: &str, args: &Value) -> Result<Value, String> {
         }
         "nexus_commands" => Ok(json!({ "v": 1, "cmd": "commands" })),
         "nexus_run" => {
-            let id = text("id").filter(|i| !i.is_empty()).ok_or("id is required")?;
+            let id = text("id")
+                .filter(|i| !i.is_empty())
+                .ok_or("id is required")?;
             Ok(json!({ "v": 1, "cmd": "run", "id": id }))
         }
         other => Err(format!("unknown tool: {other}")),
@@ -194,7 +204,13 @@ mod tests {
         assert_eq!(hello["id"], 1);
         assert_eq!(hello["result"]["protocolVersion"], "2025-03-26");
         assert_eq!(hello["result"]["serverInfo"]["name"], "nexus");
-        assert!(handle(r#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#, &api).is_none());
+        assert!(
+            handle(
+                r#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#,
+                &api
+            )
+            .is_none()
+        );
         let list = reply(r#"{"jsonrpc":"2.0","id":2,"method":"tools/list"}"#, &api);
         let names: Vec<&str> = list["result"]["tools"]
             .as_array()
@@ -202,8 +218,14 @@ mod tests {
             .iter()
             .map(|t| t["name"].as_str().unwrap())
             .collect();
-        assert_eq!(names, ["nexus_state", "nexus_open", "nexus_commands", "nexus_run"]);
-        let unknown = reply(r#"{"jsonrpc":"2.0","id":3,"method":"resources/list"}"#, &api);
+        assert_eq!(
+            names,
+            ["nexus_state", "nexus_open", "nexus_commands", "nexus_run"]
+        );
+        let unknown = reply(
+            r#"{"jsonrpc":"2.0","id":3,"method":"resources/list"}"#,
+            &api,
+        );
         assert_eq!(unknown["error"]["code"], -32601);
         let broken = reply("{not json", &api);
         assert_eq!(broken["error"]["code"], -32700);
@@ -213,7 +235,8 @@ mod tests {
     fn tool_calls_become_api_requests_and_their_replies() {
         let sent = std::cell::RefCell::new(Vec::new());
         let api = |request: &str| -> Vec<u8> {
-            sent.borrow_mut().push(serde_json::from_str::<Value>(request).unwrap());
+            sent.borrow_mut()
+                .push(serde_json::from_str::<Value>(request).unwrap());
             br#"{"v":1,"ok":true}"#.to_vec()
         };
         let open = reply(
@@ -237,6 +260,9 @@ mod tests {
             &api,
         );
         assert_eq!(state["result"]["isError"], false);
-        assert_eq!(sent.borrow()[1], json!({ "v": 1, "cmd": "state", "selection": false }));
+        assert_eq!(
+            sent.borrow()[1],
+            json!({ "v": 1, "cmd": "state", "selection": false })
+        );
     }
 }

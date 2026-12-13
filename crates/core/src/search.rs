@@ -1539,7 +1539,10 @@ mod tests {
     #[test]
     fn contract_s2_no_stale_results_after_the_query_changes() {
         let fs = FakeFs::new();
-        fs.insert_dir(r"C:\s", vec![dir("a"), file("apple.txt"), file("banana.txt")]);
+        fs.insert_dir(
+            r"C:\s",
+            vec![dir("a"), file("apple.txt"), file("banana.txt")],
+        );
         fs.insert_dir(r"C:\s\a", vec![file("apricot.txt"), file("blueberry.txt")]);
         let (sink, rx) = collect();
         let svc = SearchService::new(fs, sink);
@@ -1549,7 +1552,10 @@ mod tests {
         let r = settle(&rx, g2);
         assert_eq!(sorted(&r), [r"a\blueberry.txt", "banana.txt"]);
         while let Ok(late) = rx.recv_timeout(Duration::from_millis(200)) {
-            assert_ne!(late.generation, g1, "the older search reported after the newer one");
+            assert_ne!(
+                late.generation, g1,
+                "the older search reported after the newer one"
+            );
         }
     }
 

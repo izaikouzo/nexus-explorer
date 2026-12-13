@@ -38,10 +38,7 @@ pub(crate) fn bind_keys(cx: &mut App) {
 /// under %TEMP% in tests (kept out of the real profile).
 pub(crate) fn journal_dir() -> Option<PathBuf> {
     if cfg!(test) {
-        Some(std::env::temp_dir().join(format!(
-            "nexus-test-rename-journal-{}",
-            std::process::id()
-        )))
+        Some(std::env::temp_dir().join(format!("nexus-test-rename-journal-{}", std::process::id())))
     } else {
         crate::paths::rename_journal_dir()
     }
@@ -60,7 +57,7 @@ fn key_of(e: &Entry) -> Key {
 }
 
 /// Whether an entry still has a name to give back.
-fn undoable(e: &Entry) -> bool {
+const fn undoable(e: &Entry) -> bool {
     matches!(e.state, EntryState::Renamed | EntryState::Stranded)
 }
 
@@ -240,7 +237,8 @@ impl RenameHistoryDialog {
         self.refused.clear();
         match result {
             Err(e) => {
-                self.message = Some(t!("rename_history.failed", error = e.to_string()).into_owned());
+                self.message =
+                    Some(t!("rename_history.failed", error = e.to_string()).into_owned());
             }
             Ok(results) => {
                 let mut done = 0;
@@ -252,8 +250,10 @@ impl RenameHistoryDialog {
                                 arke_core::rename_history::UndoRefusal::Failed(e) => e.clone(),
                                 _ => String::new(),
                             };
-                            self.refused
-                                .insert(key_of(&r.entry), t!(why.key(), error = error).into_owned());
+                            self.refused.insert(
+                                key_of(&r.entry),
+                                t!(why.key(), error = error).into_owned(),
+                            );
                         }
                     }
                 }
@@ -286,7 +286,7 @@ impl RenameHistoryDialog {
     }
 
     #[cfg(test)]
-    pub(crate) fn busy_for_test(&self) -> bool {
+    pub(crate) const fn busy_for_test(&self) -> bool {
         self.busy
     }
 }
@@ -297,7 +297,11 @@ fn local_time(time_ms: u64) -> String {
     let secs = i64::try_from(time_ms / 1000).unwrap_or(i64::MAX) + offset;
     let (y, m, d) = arke_core::time::civil_from_days(secs.div_euclid(86_400));
     let in_day = secs.rem_euclid(86_400);
-    format!("{y:04}-{m:02}-{d:02} {:02}:{:02}", in_day / 3600, in_day % 3600 / 60)
+    format!(
+        "{y:04}-{m:02}-{d:02} {:02}:{:02}",
+        in_day / 3600,
+        in_day % 3600 / 60
+    )
 }
 
 /// A small check box (no label: the row is its label).
@@ -334,11 +338,19 @@ fn badge(text: impl Into<SharedString>, bad: bool) -> gpui::Div {
         .px(theme::s_4())
         .rounded(theme::r_4())
         .bg(theme::wash())
-        .text_color(if bad { theme::danger() } else { theme::text_muted() })
+        .text_color(if bad {
+            theme::danger()
+        } else {
+            theme::text_muted()
+        })
         .child(text.into())
 }
 
 impl RenameHistoryDialog {
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one element tree, easier to read in one piece"
+    )]
     fn render_list(&self, cx: &mut Context<Self>) -> gpui::Stateful<gpui::Div> {
         let mut children: Vec<gpui::AnyElement> = Vec::new();
         let mut shown = 0;
@@ -364,7 +376,7 @@ impl RenameHistoryDialog {
                 count = group.len()
             )
             .into_owned();
-            let op_click = op.clone();
+            let op_click = op;
             children.push(
                 div()
                     .id(("history-op", ix))
@@ -400,14 +412,23 @@ impl RenameHistoryDialog {
                 let key = key_of(e);
                 let can = undoable(e);
                 let on = self.picked.contains(&key);
-                let note = self.refused.get(&key).map(|why| (why.clone(), true)).or(match e.state {
-                    EntryState::Undone => Some((t!("rename_history.state_undone").into_owned(), false)),
-                    EntryState::Failed => Some((t!("rename_history.state_failed").into_owned(), false)),
-                    EntryState::Stranded => {
-                        Some((t!("rename_history.state_stranded", name = e.now.as_str()).into_owned(), true))
-                    }
-                    EntryState::Renamed => None,
-                });
+                let note = self
+                    .refused
+                    .get(&key)
+                    .map(|why| (why.clone(), true))
+                    .or_else(|| match e.state {
+                        EntryState::Undone => {
+                            Some((t!("rename_history.state_undone").into_owned(), false))
+                        }
+                        EntryState::Failed => {
+                            Some((t!("rename_history.state_failed").into_owned(), false))
+                        }
+                        EntryState::Stranded => Some((
+                            t!("rename_history.state_stranded", name = e.now.as_str()).into_owned(),
+                            true,
+                        )),
+                        EntryState::Renamed => None,
+                    });
                 let row_label = format!("{} → {}", e.from, e.to);
                 children.push(
                     div()

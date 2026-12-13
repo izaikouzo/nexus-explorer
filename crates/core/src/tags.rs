@@ -249,10 +249,10 @@ impl TagStore {
     /// The changing half of [`Self::relocate`]: moves the tags of each (old path, new path) found
     /// by [`Self::find_moved`]. Items no longer in the store are skipped. Returns how many moved.
     pub fn apply_moved(&mut self, moves: &[(PathBuf, PathBuf)]) -> usize {
-        let mut moved = 0;
+        let mut count = 0;
         for (from, now) in moves {
             if let Some(mut v) = self.items.remove(&key(from)) {
-                moved += 1;
+                count += 1;
                 v.path.clone_from(now);
                 let to = key(&v.path);
                 // Two items can't share a path: keep both sets of tags on it.
@@ -270,7 +270,7 @@ impl TagStore {
                 }
             }
         }
-        moved
+        count
     }
 
     /// Takes all tags off the items at `paths` (e.g. ones that are gone for good).
@@ -288,12 +288,11 @@ impl TagStore {
             Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(None),
             Err(e) => return Err(e),
         };
-        match serde_json::from_str(text.trim_start_matches('\u{feff}')) {
-            Ok(store) => Ok(Some(store)),
-            Err(_) => {
-                let _ = std::fs::rename(path, path.with_extension("json.bad"));
-                Ok(Some(Self::default()))
-            }
+        if let Ok(store) = serde_json::from_str(text.trim_start_matches('\u{feff}')) {
+            Ok(Some(store))
+        } else {
+            let _ = std::fs::rename(path, path.with_extension("json.bad"));
+            Ok(Some(Self::default()))
         }
     }
 
@@ -311,8 +310,11 @@ impl TagStore {
 
 /// Whether `p` lies inside a Recycle Bin folder (`$Recycle.Bin` on any drive).
 fn in_recycle_bin(p: &Path) -> bool {
-    p.components()
-        .any(|c| c.as_os_str().to_string_lossy().eq_ignore_ascii_case("$recycle.bin"))
+    p.components().any(|c| {
+        c.as_os_str()
+            .to_string_lossy()
+            .eq_ignore_ascii_case("$recycle.bin")
+    })
 }
 
 #[cfg(test)]
@@ -335,7 +337,11 @@ mod tests {
                 .insert(key(Path::new(p)), (PathBuf::from(p), id));
         }
         fn mv(&self, from: &str, to: &str) {
-            let (_, id) = self.files.borrow_mut().remove(&key(Path::new(from))).unwrap();
+            let (_, id) = self
+                .files
+                .borrow_mut()
+                .remove(&key(Path::new(from)))
+                .unwrap();
             self.add(to, id);
         }
     }
@@ -389,7 +395,10 @@ mod tests {
         assert!(s.has(Path::new(r"c:\a.TXT"), 1), "any letter case");
         assert_eq!(s.items[&key(Path::new(r"C:\A.txt"))].key.unwrap().id, 1);
         s.toggle(&[p(r"C:\A.txt"), p(r"C:\b.txt")], 1, &disk);
-        assert!(s.has(Path::new(r"C:\b.txt"), 1), "b lacked it: added to both");
+        assert!(
+            s.has(Path::new(r"C:\b.txt"), 1),
+            "b lacked it: added to both"
+        );
         s.toggle(&[p(r"C:\A.txt"), p(r"C:\b.txt")], 1, &disk);
         assert!(s.items.is_empty(), "all had it: taken off all");
         s.toggle(&[p(r"C:\A.txt")], 99, &disk);
@@ -401,17 +410,29 @@ mod tests {
         let disk = Disk::default();
         let mut s = store();
         s.toggle(
-            &[p(r"C:\Work\a.txt"), p(r"C:\Work\Sub\deep.txt"), p(r"C:\Workshop\b.txt"), p(r"C:\work\Z.txt")],
+            &[
+                p(r"C:\Work\a.txt"),
+                p(r"C:\Work\Sub\deep.txt"),
+                p(r"C:\Workshop\b.txt"),
+                p(r"C:\work\Z.txt"),
+            ],
             1,
             &disk,
         );
         s.toggle(&[p(r"C:\Work\a.txt")], 5, &disk);
-        assert_eq!(s.colors_of(Path::new(r"C:\Work\a.txt")), vec![0xFF453A, 0x0A84FF]);
+        assert_eq!(
+            s.colors_of(Path::new(r"C:\Work\a.txt")),
+            vec![0xFF453A, 0x0A84FF]
+        );
         let names: Vec<String> = s
             .tagged_in(Path::new(r"c:\WORK\"))
             .map(|t| t.path.file_name().unwrap().to_string_lossy().into_owned())
             .collect();
-        assert_eq!(names, ["a.txt", "Z.txt"], "not a subfolder's, not Workshop's");
+        assert_eq!(
+            names,
+            ["a.txt", "Z.txt"],
+            "not a subfolder's, not Workshop's"
+        );
         assert_eq!(s.with_tag(5).len(), 1);
         s.remove(1);
         assert_eq!(s.colors_of(Path::new(r"C:\Work\a.txt")), vec![0x0A84FF]);
@@ -424,9 +445,15 @@ mod tests {
         disk.add(r"C:\Work\report.docx", 7);
         disk.add(r"C:\Work\gone.txt", 8);
         let mut s = store();
-        s.toggle(&[p(r"C:\Work\report.docx"), p(r"C:\Work\gone.txt")], 3, &disk);
+        s.toggle(
+            &[p(r"C:\Work\report.docx"), p(r"C:\Work\gone.txt")],
+            3,
+            &disk,
+        );
         disk.mv(r"C:\Work\report.docx", r"C:\Archive\report-2026.docx");
-        disk.files.borrow_mut().remove(&key(Path::new(r"C:\Work\gone.txt")));
+        disk.files
+            .borrow_mut()
+            .remove(&key(Path::new(r"C:\Work\gone.txt")));
         let (moved, lost) = s.relocate(&disk);
         assert_eq!(moved, 1);
         assert_eq!(lost, vec![p(r"C:\Work\gone.txt")]);
@@ -445,7 +472,10 @@ mod tests {
         disk.mv(r"E:\Work\a.txt", r"E:\$RECYCLE.BIN\S-1-5-21-1\$RN6Y87I.txt");
         let (moved, lost) = s.relocate(&disk);
         assert_eq!((moved, lost), (0, vec![p(r"E:\Work\a.txt")]));
-        assert!(s.has(Path::new(r"E:\Work\a.txt"), 2), "kept under its old path");
+        assert!(
+            s.has(Path::new(r"E:\Work\a.txt"), 2),
+            "kept under its old path"
+        );
         disk.mv(r"E:\$RECYCLE.BIN\S-1-5-21-1\$RN6Y87I.txt", r"E:\Work\a.txt");
         assert_eq!(s.relocate(&disk), (0, vec![]), "restored: here again");
     }
@@ -463,7 +493,11 @@ mod tests {
         assert_eq!(moves.len(), 2);
         assert!(lost.is_empty());
         s.toggle(&[p(r"C:\b.txt")], 1, &disk);
-        assert_eq!(s.apply_moved(&moves), 1, "b.txt lost its tag meanwhile: skipped");
+        assert_eq!(
+            s.apply_moved(&moves),
+            1,
+            "b.txt lost its tag meanwhile: skipped"
+        );
         assert!(s.has(Path::new(r"C:\Sub\a.txt"), 1));
         assert!(!s.has(Path::new(r"C:\Sub\b.txt"), 1));
     }
@@ -478,7 +512,10 @@ mod tests {
         disk.add(r"C:\a.txt", 50);
         let (moved, _) = s.relocate(&disk);
         assert_eq!(moved, 1);
-        assert!(s.has(Path::new(r"C:\old\a.txt"), 2), "the tag followed the file");
+        assert!(
+            s.has(Path::new(r"C:\old\a.txt"), 2),
+            "the tag followed the file"
+        );
         assert!(!s.has(Path::new(r"C:\a.txt"), 2), "not on the newcomer");
     }
 
@@ -496,6 +533,9 @@ mod tests {
         assert_eq!(back, s, "identities of 128 bits survive");
         std::fs::write(&file, "not json").unwrap();
         assert_eq!(TagStore::load(&file).unwrap(), Some(TagStore::default()));
-        assert!(file.with_extension("json.bad").exists(), "the unreadable file is kept aside");
+        assert!(
+            file.with_extension("json.bad").exists(),
+            "the unreadable file is kept aside"
+        );
     }
 }

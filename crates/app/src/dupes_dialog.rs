@@ -7,8 +7,8 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use gpui::{
-    App, ClickEvent, Context, EventEmitter, FocusHandle, Focusable, KeyBinding, Window, actions, div,
-    prelude::*,
+    App, ClickEvent, Context, EventEmitter, FocusHandle, Focusable, KeyBinding, Window, actions,
+    div, prelude::*,
 };
 use rust_i18n::t;
 
@@ -135,6 +135,10 @@ impl DupesDialog {
 }
 
 impl Render for DupesDialog {
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one element tree, easier to read in one piece"
+    )]
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let title = t!("dupes.title").into_owned();
         let format_size = arke_core::format::format_size;

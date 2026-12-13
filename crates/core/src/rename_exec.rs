@@ -137,7 +137,13 @@ mod win {
         let (from, to) = (wide(from), wide(to));
         // No MOVEFILE_REPLACE_EXISTING: an existing `to` makes the call fail.
         // SAFETY: both strings are NUL-terminated and outlive the call.
-        unsafe { MoveFileExW(PCWSTR(from.as_ptr()), PCWSTR(to.as_ptr()), MOVE_FILE_FLAGS(0)) }?;
+        unsafe {
+            MoveFileExW(
+                PCWSTR(from.as_ptr()),
+                PCWSTR(to.as_ptr()),
+                MOVE_FILE_FLAGS(0),
+            )
+        }?;
         Ok(())
     }
 
@@ -419,7 +425,10 @@ pub fn run(
         time_ms: now_ms(),
         dir: dir.to_path_buf(),
         items: items.clone(),
-        steps: steps.iter().map(|s| (s.from.clone(), s.to.clone())).collect(),
+        steps: steps
+            .iter()
+            .map(|s| (s.from.clone(), s.to.clone()))
+            .collect(),
     })?;
 
     // Where each item is now (by its original name), as the steps go.
@@ -509,7 +518,9 @@ mod tests {
         std::fs::read_to_string(dir.join(name)).unwrap()
     }
     fn pairs(p: &[(&str, &str)]) -> Vec<(String, String)> {
-        p.iter().map(|(a, b)| ((*a).to_string(), (*b).to_string())).collect()
+        p.iter()
+            .map(|(a, b)| ((*a).to_string(), (*b).to_string()))
+            .collect()
     }
     fn names(dir: &Path) -> Vec<String> {
         let mut v: Vec<String> = std::fs::read_dir(dir)
@@ -527,12 +538,22 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let (dir, jdir) = (tmp.path().join("d"), tmp.path().join("j"));
         std::fs::create_dir(&dir).unwrap();
-        for (n, b) in [("a.txt", "A"), ("b.txt", "B"), ("x.txt", "X"), ("y.txt", "Y")] {
+        for (n, b) in [
+            ("a.txt", "A"),
+            ("b.txt", "B"),
+            ("x.txt", "X"),
+            ("y.txt", "Y"),
+        ] {
             touch(&dir, n, b);
         }
         let out = run(
             &dir,
-            &pairs(&[("a.txt", "b.txt"), ("b.txt", "a.txt"), ("x.txt", "y.txt"), ("y.txt", "z.txt")]),
+            &pairs(&[
+                ("a.txt", "b.txt"),
+                ("b.txt", "a.txt"),
+                ("x.txt", "y.txt"),
+                ("y.txt", "z.txt"),
+            ]),
             &RealOps,
             &jdir,
         )
@@ -569,7 +590,11 @@ mod tests {
         assert_eq!(out.renamed, [(dir.join("2.txt"), dir.join("二.txt"))]);
         assert_eq!(out.failed.len(), 1);
         assert_eq!(out.failed[0].0, dir.join("1.txt"));
-        assert_eq!(out.failed[0].1, dir.join("1.txt"), "still under its old name");
+        assert_eq!(
+            out.failed[0].1,
+            dir.join("1.txt"),
+            "still under its old name"
+        );
     }
 
     /// R3 with a failure: in a swap where the other file's name gets taken in between, the item
@@ -612,12 +637,24 @@ mod tests {
         assert_eq!(all.len(), 2, "{all:?}");
         assert_eq!(out.failed.len(), 2);
         assert!(out.renamed.is_empty());
-        let (_, b_now, _) = out.failed.iter().find(|f| f.0 == dir.join("b.txt")).unwrap();
+        let (_, b_now, _) = out
+            .failed
+            .iter()
+            .find(|f| f.0 == dir.join("b.txt"))
+            .unwrap();
         assert_eq!(std::fs::read_to_string(b_now).unwrap(), "B");
         // The journal records the failure and the attempt to put it back.
         let lines = read_journal(&journal_path(&jdir, &out.op)).unwrap();
-        assert!(lines.iter().any(|l| matches!(l, JournalLine::Failed { .. })));
-        assert!(lines.iter().any(|l| matches!(l, JournalLine::PutBack { .. })));
+        assert!(
+            lines
+                .iter()
+                .any(|l| matches!(l, JournalLine::Failed { .. }))
+        );
+        assert!(
+            lines
+                .iter()
+                .any(|l| matches!(l, JournalLine::PutBack { .. }))
+        );
     }
 
     /// R5 / rule 7: the plan (with file identities where the disk has them) is on disk before
@@ -637,7 +674,14 @@ mod tests {
         )
         .unwrap();
         let lines = read_journal(&journal_path(&jdir, &out.op)).unwrap();
-        let JournalLine::Plan { op, dir: d, items, steps, .. } = &lines[0] else {
+        let JournalLine::Plan {
+            op,
+            dir: d,
+            items,
+            steps,
+            ..
+        } = &lines[0]
+        else {
             panic!("first line is the plan: {lines:?}");
         };
         assert_eq!(op, &out.op);

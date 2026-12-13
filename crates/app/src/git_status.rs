@@ -25,26 +25,26 @@ pub(crate) enum FileState {
 
 impl FileState {
     /// Priority when folding several descendants into one folder state.
-    fn rank(self) -> u8 {
+    const fn rank(self) -> u8 {
         match self {
-            FileState::Conflicted => 4,
-            FileState::Modified | FileState::Added | FileState::Deleted | FileState::Renamed => 3,
-            FileState::Untracked => 2,
-            FileState::Ignored => 1,
+            Self::Conflicted => 4,
+            Self::Modified | Self::Added | Self::Deleted | Self::Renamed => 3,
+            Self::Untracked => 2,
+            Self::Ignored => 1,
         }
     }
 
     /// The letter shown after an item's name, as `git status --short` writes it (`?` untracked,
     /// `!` ignored, `U` conflicted).
-    pub(crate) fn letter(self) -> &'static str {
+    pub(crate) const fn letter(self) -> &'static str {
         match self {
-            FileState::Modified => "M",
-            FileState::Added => "A",
-            FileState::Deleted => "D",
-            FileState::Renamed => "R",
-            FileState::Untracked => "?",
-            FileState::Ignored => "!",
-            FileState::Conflicted => "U",
+            Self::Modified => "M",
+            Self::Added => "A",
+            Self::Deleted => "D",
+            Self::Renamed => "R",
+            Self::Untracked => "?",
+            Self::Ignored => "!",
+            Self::Conflicted => "U",
         }
     }
 }
@@ -85,7 +85,9 @@ impl GitStatus {
                 }
                 dirs.entry(a.to_path_buf())
                     .and_modify(|cur| {
-                        if folded.rank() > cur.rank() || (folded.rank() == cur.rank() && folded == FileState::Modified) {
+                        if folded.rank() > cur.rank()
+                            || (folded.rank() == cur.rank() && folded == FileState::Modified)
+                        {
                             *cur = folded;
                         }
                     })
@@ -99,7 +101,9 @@ impl GitStatus {
 /// Walks up from `dir` looking for a `.git` entry (directory, or file for worktrees and
 /// submodules). Pure filesystem check, cheap enough for every navigation.
 pub(crate) fn repo_root(dir: &Path) -> Option<PathBuf> {
-    dir.ancestors().find(|a| a.join(".git").exists()).map(Path::to_path_buf)
+    dir.ancestors()
+        .find(|a| a.join(".git").exists())
+        .map(Path::to_path_buf)
 }
 
 /// Settings in a repository's own `.git/config` that make `git status` run a program: a
@@ -107,12 +111,19 @@ pub(crate) fn repo_root(dir: &Path) -> Option<PathBuf> {
 /// someone else made (a downloaded project) could start anything that way just by being
 /// browsed; for the status we read they are switched off.
 fn neutralize_repo_programs(c: &mut Command, root: &Path) {
-    c.args(["-c", "core.fsmonitor=false", "-c", "core.untrackedCache=false"]);
+    c.args([
+        "-c",
+        "core.fsmonitor=false",
+        "-c",
+        "core.untrackedCache=false",
+    ]);
     let config = std::fs::read_to_string(root.join(".git").join("config")).unwrap_or_default();
     for line in config.lines() {
         let l = line.trim();
         // [filter "lfs"]
-        let Some(rest) = l.strip_prefix("[filter") else { continue };
+        let Some(rest) = l.strip_prefix("[filter") else {
+            continue;
+        };
         let name = rest.trim().trim_end_matches(']').trim().trim_matches('"');
         if name.is_empty() || name.contains(['\n', '\0']) {
             continue;
@@ -157,7 +168,7 @@ pub(crate) fn status(repo_root: &Path) -> std::io::Result<GitStatus> {
     Ok(parse_porcelain_v2(repo_root, &out.stdout))
 }
 
-fn map_xy(kind: char, x: char, y: char) -> FileState {
+const fn map_xy(kind: char, x: char, y: char) -> FileState {
     if kind == '2' {
         FileState::Renamed
     } else if x == 'D' || y == 'D' {
@@ -173,7 +184,10 @@ fn map_xy(kind: char, x: char, y: char) -> FileState {
 /// records are skipped.
 pub(crate) fn parse_porcelain_v2(root: &Path, raw: &[u8]) -> GitStatus {
     let text = String::from_utf8_lossy(raw);
-    let mut st = GitStatus { root: root.to_path_buf(), ..Default::default() };
+    let mut st = GitStatus {
+        root: root.to_path_buf(),
+        ..Default::default()
+    };
     let mut oid = String::new();
     let mut recs = text.split('\0');
     while let Some(rec) = recs.next() {
@@ -206,7 +220,10 @@ pub(crate) fn parse_porcelain_v2(root: &Path, raw: &[u8]) -> GitStatus {
                     continue;
                 }
                 let mut xy = f[1].chars();
-                (map_xy('1', xy.next().unwrap_or('.'), xy.next().unwrap_or('.')), f[8])
+                (
+                    map_xy('1', xy.next().unwrap_or('.'), xy.next().unwrap_or('.')),
+                    f[8],
+                )
             }
             '2' => {
                 // 2 XY sub mH mI mW hH hI Xscore path \0 origPath
@@ -242,7 +259,11 @@ pub(crate) fn parse_porcelain_v2(root: &Path, raw: &[u8]) -> GitStatus {
     }
     if st.branch == "(detached)" {
         let short: String = oid.chars().take(7).collect();
-        st.branch = if short.is_empty() { "HEAD".into() } else { format!("HEAD ({short})") };
+        st.branch = if short.is_empty() {
+            "HEAD".into()
+        } else {
+            format!("HEAD ({short})")
+        };
     }
     st.reindex();
     st
@@ -259,7 +280,7 @@ fn rel_to(root: &Path, path: &Path) -> Option<PathBuf> {
                 if let Some(c) = rest {
                     out.push(c.as_os_str());
                 }
-                out.extend(pc.map(|c| c.as_os_str()));
+                out.extend(pc.map(std::path::Component::as_os_str));
                 return Some(out);
             }
             (Some(a), Some(b)) if a.as_os_str().eq_ignore_ascii_case(b.as_os_str()) => {}
@@ -304,16 +325,34 @@ u UU N... 100644 100644 100644 100644 aaa bbb ccc both.rs\0\
 ? notes/\0! target/\0";
         let st = parse_porcelain_v2(Path::new(r"C:\repo"), raw);
         assert_eq!((st.branch.as_str(), st.ahead, st.behind), ("main", 2, 1));
-        assert_eq!(st.files.get(&PathBuf::from("src/a b.rs")), Some(&FileState::Modified));
-        assert_eq!(st.files.get(&PathBuf::from("new.rs")), Some(&FileState::Renamed));
-        assert!(!st.files.contains_key(&PathBuf::from("old.rs")), "the old name is not a record");
-        assert_eq!(st.files.get(&PathBuf::from("both.rs")), Some(&FileState::Conflicted));
+        assert_eq!(
+            st.files.get(&PathBuf::from("src/a b.rs")),
+            Some(&FileState::Modified)
+        );
+        assert_eq!(
+            st.files.get(&PathBuf::from("new.rs")),
+            Some(&FileState::Renamed)
+        );
+        assert!(
+            !st.files.contains_key(&PathBuf::from("old.rs")),
+            "the old name is not a record"
+        );
+        assert_eq!(
+            st.files.get(&PathBuf::from("both.rs")),
+            Some(&FileState::Conflicted)
+        );
         assert_eq!(
             state_for_child(&st, Path::new(r"C:\repo\notes\deep"), "x.txt"),
             Some(FileState::Untracked)
         );
-        assert_eq!(state_for_child(&st, Path::new(r"C:\repo"), "target"), Some(FileState::Ignored));
-        assert_eq!(state_for_child(&st, Path::new(r"C:\repo"), "src"), Some(FileState::Modified));
+        assert_eq!(
+            state_for_child(&st, Path::new(r"C:\repo"), "target"),
+            Some(FileState::Ignored)
+        );
+        assert_eq!(
+            state_for_child(&st, Path::new(r"C:\repo"), "src"),
+            Some(FileState::Modified)
+        );
         let detached = parse_porcelain_v2(
             Path::new(r"C:\repo"),
             b"# branch.oid 0123456789abcdef\0# branch.head (detached)\0",

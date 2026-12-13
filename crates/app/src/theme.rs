@@ -723,8 +723,15 @@ const TOKYO_NIGHT_DARK: Palette = Palette {
 /// Setting values of the schemes, in the order the settings page shows them; `scheme.<id>` is
 /// each one's label. "arke" is Arke's own palettes (its dark side follows the dark shade).
 /// "custom" is the user's own colors ([`set_custom`]), one set whatever the light/dark setting.
-pub(crate) const SCHEMES: [&str; 7] =
-    ["arke", "nord", "dracula", "solarized", "gruvbox", "tokyo_night", "custom"];
+pub(crate) const SCHEMES: [&str; 7] = [
+    "arke",
+    "nord",
+    "dracula",
+    "solarized",
+    "gruvbox",
+    "tokyo_night",
+    "custom",
+];
 
 /// Index of "custom" in [`SCHEMES`].
 const CUSTOM_IX: usize = 6;
@@ -758,7 +765,9 @@ fn scheme_at(ix: usize) -> Option<(&'static Palette, &'static Palette)> {
     if ix == CUSTOM_IX {
         return custom_palette().map(|p| (p, p));
     }
-    ix.checked_sub(1).and_then(|i| SCHEME_PALETTES.get(i)).copied()
+    ix.checked_sub(1)
+        .and_then(|i| SCHEME_PALETTES.get(i))
+        .copied()
 }
 
 // --- Custom colors (Nexus) ---
@@ -827,7 +836,11 @@ fn custom_from(colors: [Option<u32>; 6]) -> Palette {
     // The least ink that reaches `target` on both backgrounds, never below the base strength.
     let least = |start: f32, target: f32, p: &Palette| {
         let mut a = start;
-        while a < 1. && [p.surface, p.ground].iter().any(|&bg| contrast(alpha(p.ink, a), bg) < target) {
+        while a < 1.
+            && [p.surface, p.ground]
+                .iter()
+                .any(|&bg| contrast(alpha(p.ink, a), bg) < target)
+        {
             a = (a + 0.01).min(1.);
         }
         a
@@ -858,7 +871,7 @@ pub(crate) fn current_colors() -> [u32; 6] {
 }
 
 /// A color as given (0xRRGGBB), for the custom colors' swatches in Settings.
-pub(crate) fn swatch(rgb: u32) -> Rgba {
+pub(crate) const fn swatch(rgb: u32) -> Rgba {
     hex(rgb & 0x00ff_ffff)
 }
 
@@ -1346,7 +1359,11 @@ fn dark_shade() -> &'static DarkShade {
 }
 
 fn p() -> &'static Palette {
-    if is_dark() { dark_palette() } else { light_palette() }
+    if is_dark() {
+        dark_palette()
+    } else {
+        light_palette()
+    }
 }
 
 const fn alpha(c: Rgba, a: f32) -> Rgba {
@@ -1616,7 +1633,11 @@ fn legible_text(color: Rgba, palette: &Palette, selected: Rgba) -> Rgba {
         return color;
     }
     let (mut l, c, h) = to_oklch(color);
-    let step = if luminance(palette.surface) < 0.2 { 0.005 } else { -0.005 };
+    let step = if luminance(palette.surface) < 0.2 {
+        0.005
+    } else {
+        -0.005
+    };
     loop {
         l += step;
         let candidate = in_gamut(l, c, h);
@@ -2122,29 +2143,78 @@ mod tests {
     /// palettes, on both backgrounds.
     #[test]
     fn color_schemes_meet_contrast_targets() {
-        assert_eq!(SCHEMES.len(), SCHEME_PALETTES.len() + 2, "Arke, the presets, custom");
+        assert_eq!(
+            SCHEMES.len(),
+            SCHEME_PALETTES.len() + 2,
+            "Arke, the presets, custom"
+        );
         for (ix, &(light, dark)) in SCHEME_PALETTES.iter().enumerate() {
             let name = SCHEMES[ix + 1];
-            for (is_dark, p, selection) in [(false, light, 0.10), (true, dark, BLACK_SHADE.selection)] {
+            for (is_dark, p, selection) in
+                [(false, light, 0.10), (true, dark, BLACK_SHADE.selection)]
+            {
                 for bg in [p.surface, p.ground] {
-                    assert!(contrast(alpha(p.ink, p.a_muted), bg) >= 7.0, "{name} muted dark={is_dark}");
-                    assert!(contrast(alpha(p.ink, p.a_subtle), bg) >= 4.5, "{name} subtle dark={is_dark}");
-                    assert!(contrast(p.signal, bg) >= 4.5, "{name} signal dark={is_dark}");
-                    assert!(contrast(p.danger, bg) >= 4.5, "{name} danger dark={is_dark}");
+                    assert!(
+                        contrast(alpha(p.ink, p.a_muted), bg) >= 7.0,
+                        "{name} muted dark={is_dark}"
+                    );
+                    assert!(
+                        contrast(alpha(p.ink, p.a_subtle), bg) >= 4.5,
+                        "{name} subtle dark={is_dark}"
+                    );
+                    assert!(
+                        contrast(p.signal, bg) >= 4.5,
+                        "{name} signal dark={is_dark}"
+                    );
+                    assert!(
+                        contrast(p.danger, bg) >= 4.5,
+                        "{name} danger dark={is_dark}"
+                    );
                 }
-                assert!(contrast(p.on_signal, p.signal) >= 4.5, "{name} on signal dark={is_dark}");
-                assert!(contrast(p.ink, mix(p.surface, p.signal, p.a_signal_wash)) >= 9.5, "{name} wash");
-                assert!(contrast(p.ink, mix(p.surface, p.ink, selection)) >= 8.5, "{name} selection");
-                assert!(contrast(p.ink, mix(p.surface, p.ink, p.a_wash_strong)) >= 9.5, "{name} wash strong");
+                assert!(
+                    contrast(p.on_signal, p.signal) >= 4.5,
+                    "{name} on signal dark={is_dark}"
+                );
+                assert!(
+                    contrast(p.ink, mix(p.surface, p.signal, p.a_signal_wash)) >= 9.5,
+                    "{name} wash"
+                );
+                assert!(
+                    contrast(p.ink, mix(p.surface, p.ink, selection)) >= 8.5,
+                    "{name} selection"
+                );
+                assert!(
+                    contrast(p.ink, mix(p.surface, p.ink, p.a_wash_strong)) >= 9.5,
+                    "{name} wash strong"
+                );
                 for color in [p.diff_unique, p.diff_changed] {
-                    assert!(contrast(color, mix(p.surface, color, 0.12)) >= 4.5, "{name} badge");
+                    assert!(
+                        contrast(color, mix(p.surface, color, 0.12)) >= 4.5,
+                        "{name} badge"
+                    );
                 }
-                assert!(contrast(p.ink, p.danger_surface) >= 10.0, "{name} infobar text");
-                assert!(contrast(p.danger, p.danger_surface) >= 3.0, "{name} infobar icon");
+                assert!(
+                    contrast(p.ink, p.danger_surface) >= 10.0,
+                    "{name} infobar text"
+                );
+                assert!(
+                    contrast(p.danger, p.danger_surface) >= 3.0,
+                    "{name} infobar icon"
+                );
                 assert!(luminance(p.ground) < luminance(p.overlay), "{name} stage");
-                assert!(contrast(alpha(p.ink, subtle_raised(p)), p.overlay) >= 4.5, "{name} raised");
-                assert!(luminance(p.overlay) >= luminance(p.surface), "{name} overlay");
-                assert_eq!(luminance(p.surface) < 0.2, is_dark, "{name} reads as its theme");
+                assert!(
+                    contrast(alpha(p.ink, subtle_raised(p)), p.overlay) >= 4.5,
+                    "{name} raised"
+                );
+                assert!(
+                    luminance(p.overlay) >= luminance(p.surface),
+                    "{name} overlay"
+                );
+                assert_eq!(
+                    luminance(p.surface) < 0.2,
+                    is_dark,
+                    "{name} reads as its theme"
+                );
             }
         }
     }
@@ -2153,9 +2223,20 @@ mod tests {
     /// is worked out to its targets, and the same colors give the same palette (no rebuild).
     #[test]
     fn custom_colors_build_a_legible_palette() {
-        let p = custom_from([None, Some(0x0f1a14), None, Some(0xd8f0e0), Some(0x3fbf7f), None]);
+        let p = custom_from([
+            None,
+            Some(0x0f1a14),
+            None,
+            Some(0xd8f0e0),
+            Some(0x3fbf7f),
+            None,
+        ]);
         assert!(luminance(p.surface) < 0.2, "dark paper reads as dark");
-        assert_eq!(pack(p.ground), pack(DARK.ground), "missing frame from the dark palette");
+        assert_eq!(
+            pack(p.ground),
+            pack(DARK.ground),
+            "missing frame from the dark palette"
+        );
         assert_eq!(pack(p.signal), 0x3fbf7f, "the accent is used as given");
         for bg in [p.surface, p.ground] {
             assert!(contrast(alpha(p.ink, p.a_muted), bg) >= 7.0);
@@ -2163,7 +2244,11 @@ mod tests {
         }
         assert!(contrast(p.on_signal, p.signal) >= 4.5);
         let light = custom_from([None; 6]);
-        assert_eq!(pack(light.surface), pack(LIGHT.surface), "nothing given: Arke's light");
+        assert_eq!(
+            pack(light.surface),
+            pack(LIGHT.surface),
+            "nothing given: Arke's light"
+        );
         assert!(set_custom([Some(0x111111), None, None, None, None, None]));
         assert!(!set_custom([Some(0x111111), None, None, None, None, None]));
     }
@@ -2175,7 +2260,10 @@ mod tests {
         assert!((lifted(0.6, 1.) - 0.6).abs() < 1e-6, "0 is as designed");
         assert!(set_text_strength(50));
         assert!((lifted(0.6, 1.) - 0.8).abs() < 1e-6);
-        assert!((lifted(0.4, 0.5) - 0.55).abs() < 1e-6, "disabled text moves half as far");
+        assert!(
+            (lifted(0.4, 0.5) - 0.55).abs() < 1e-6,
+            "disabled text moves half as far"
+        );
         set_text_strength(0);
     }
 
@@ -2237,8 +2325,15 @@ mod tests {
                 }
             }
         }
-        assert_eq!(ring_alpha(DARK.signal, &DARK), RING_ALPHA, "dark keeps Arke's ring");
-        assert!(ring_alpha(LIGHT.signal, &LIGHT) > RING_ALPHA, "light is lifted to be seen");
+        assert_eq!(
+            ring_alpha(DARK.signal, &DARK),
+            RING_ALPHA,
+            "dark keeps Arke's ring"
+        );
+        assert!(
+            ring_alpha(LIGHT.signal, &LIGHT) > RING_ALPHA,
+            "light is lifted to be seen"
+        );
     }
 
     /// Git state letters read as text (4.5:1) on the paper, the frame and a selected row in every
@@ -2249,7 +2344,12 @@ mod tests {
         palettes.extend(SCHEME_PALETTES.iter().flat_map(|&(l, d)| [l, d]));
         for palette in palettes {
             let selected = mix(palette.surface, palette.signal, palette.a_signal_wash);
-            for color in [palette.danger, palette.synced, palette.diff_changed, palette.diff_unique] {
+            for color in [
+                palette.danger,
+                palette.synced,
+                palette.diff_changed,
+                palette.diff_unique,
+            ] {
                 let shown = legible_text(color, palette, selected);
                 for bg in [palette.surface, palette.ground, selected] {
                     assert!(

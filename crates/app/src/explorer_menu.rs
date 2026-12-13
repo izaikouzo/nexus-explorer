@@ -271,7 +271,6 @@ const fn glyph_for(command: MenuCommand) -> Option<Icon> {
         C::ToggleSearchNetwork | C::SearchInFolder => Icon::Search,
         C::FreeUpSpace => Icon::Cloud,
         C::AddToShelf => Icon::Shelf,
-        C::ToggleTag(_) | C::RunScript(_) => return None,
         C::ToggleSync => Icon::Link,
         C::ToggleCompare => Icon::Compare,
         _ => return None,
@@ -1724,6 +1723,7 @@ impl Explorer {
 
     /// The menu for the selected items (or the folder background), with its Windows menu and
     /// pinned commands' sources asked for.
+    #[allow(clippy::too_many_lines, reason = "the menu in the order it shows")]
     fn make_context_menu(
         &mut self,
         position: Point<Pixels>,
@@ -1769,23 +1769,29 @@ impl Explorer {
             _ => None,
         };
         // Nexus: the tags, and which of them every target has (local items only).
-        let tags = if targets.is_empty()
-            || targets.iter().any(|(p, _)| arke_core::remote::is_remote(p))
-        {
-            Vec::new()
-        } else {
-            let paths: Vec<PathBuf> = targets.iter().map(|(p, _)| p.clone()).collect();
-            crate::tags::menu_state(cx, &paths)
-        };
-        let mut entries =
-            self.build_menu(&targets, pinned, (undo, redo), &apps, net_search, &tags);
+        let tags =
+            if targets.is_empty() || targets.iter().any(|(p, _)| arke_core::remote::is_remote(p)) {
+                Vec::new()
+            } else {
+                let paths: Vec<PathBuf> = targets.iter().map(|(p, _)| p.clone()).collect();
+                crate::tags::menu_state(cx, &paths)
+            };
+        let mut entries = self.build_menu(&targets, pinned, (undo, redo), &apps, net_search, &tags);
         // Nexus M06: the user's scripts, for local items.
         if !targets.is_empty() && !targets.iter().any(|(p, _)| arke_core::remote::is_remote(p)) {
             let scripts = crate::scripts::list();
             if !scripts.is_empty() {
                 let at = entries
                     .iter()
-                    .position(|e| matches!(e, MenuEntry::Submenu { glyph: Some(Icon::Tag), .. }))
+                    .position(|e| {
+                        matches!(
+                            e,
+                            MenuEntry::Submenu {
+                                glyph: Some(Icon::Tag),
+                                ..
+                            }
+                        )
+                    })
                     .map_or(entries.len(), |i| i + 1);
                 entries.insert(at, Self::scripts_submenu(&scripts));
             }
@@ -1976,34 +1982,34 @@ impl Explorer {
     }
 
     /// The Tags submenu (Nexus): one row per tag, in its color, checked when every target has it.
-fn tags_submenu(tags: &[(u32, String, u32, bool)]) -> MenuEntry {
-    let children = tags
-        .iter()
-        .map(|(id, name, color, all)| {
-            MenuEntry::Item(MenuItem {
-                checked: *all,
-                swatch: Some(*color),
-                ..text_row(name.clone().into(), None, MenuCommand::ToggleTag(*id), true)
+    fn tags_submenu(tags: &[(u32, String, u32, bool)]) -> MenuEntry {
+        let children = tags
+            .iter()
+            .map(|(id, name, color, all)| {
+                MenuEntry::Item(MenuItem {
+                    checked: *all,
+                    swatch: Some(*color),
+                    ..text_row(name.clone().into(), None, MenuCommand::ToggleTag(*id), true)
+                })
             })
-        })
-        .collect();
-    let label = t!("menu.tags");
-    let access = own_access("tags", &label, None);
-    MenuEntry::Submenu {
-        label: label.into(),
-        access,
-        enabled: true,
-        icon: None,
-        glyph: Some(Icon::Tag),
-        children,
-        shell: false,
-        lazy: None,
-        key: None,
-        pin: None,
+            .collect();
+        let label = t!("menu.tags");
+        let access = own_access("tags", &label, None);
+        MenuEntry::Submenu {
+            label: label.into(),
+            access,
+            enabled: true,
+            icon: None,
+            glyph: Some(Icon::Tag),
+            children,
+            shell: false,
+            lazy: None,
+            key: None,
+            pin: None,
+        }
     }
-}
 
-/// Runs user script `ix` on the targets (the folder shown with none), in the folder shown
+    /// Runs user script `ix` on the targets (the folder shown with none), in the folder shown
     /// (Nexus M06).
     fn run_script(&mut self, ix: usize, targets: &[(PathBuf, bool)], cx: &mut Context<Self>) {
         let Some(script) = crate::scripts::list().into_iter().nth(ix) else {
@@ -2029,7 +2035,8 @@ fn tags_submenu(tags: &[(u32, String, u32, bool)]) -> MenuEntry {
                 self.error_action = None;
             }
             Err(crate::scripts::RunError::Start(e)) => {
-                self.error = Some(t!("scripts.failed", name = name, error = e.to_string()).into_owned());
+                self.error =
+                    Some(t!("scripts.failed", name = name, error = e.to_string()).into_owned());
                 self.error_action = None;
             }
         }
@@ -4641,7 +4648,12 @@ fn row_mark(
             .items_center()
             .justify_center()
             .when(checked, |d| {
-                d.child(svg().path(Icon::Check.path()).size(theme::icon()).text_color(color))
+                d.child(
+                    svg()
+                        .path(Icon::Check.path())
+                        .size(theme::icon())
+                        .text_color(color),
+                )
             })
             .when(!checked, |d| {
                 d.child(div().size(px(9.)).rounded(theme::R_FULL).bg(color))

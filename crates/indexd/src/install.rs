@@ -190,7 +190,11 @@ pub(crate) fn install_path() -> Option<PathBuf> {
     let dir = unsafe { raw.to_string() }.ok();
     // SAFETY: raw was allocated by SHGetKnownFolderPath.
     unsafe { CoTaskMemFree(Some(raw.0.cast())) };
-    Some(PathBuf::from(dir?).join("NEXUS Explorer").join("nexus-indexd.exe"))
+    Some(
+        PathBuf::from(dir?)
+            .join("NEXUS Explorer")
+            .join("nexus-indexd.exe"),
+    )
 }
 
 fn manager(access: u32) -> Result<Handle, InstallError> {
@@ -573,7 +577,9 @@ mod tests {
         let cmd = command_line(exe, &[ME.into(), YOU.into()]);
         assert_eq!(
             cmd,
-            format!(r#""C:\Program Files\NEXUS Explorer\nexus-indexd.exe" run --allow {ME} --allow {YOU}"#)
+            format!(
+                r#""C:\Program Files\NEXUS Explorer\nexus-indexd.exe" run --allow {ME} --allow {YOU}"#
+            )
         );
         assert_eq!(parse_allowed(&cmd), [ME, YOU]);
         assert_eq!(

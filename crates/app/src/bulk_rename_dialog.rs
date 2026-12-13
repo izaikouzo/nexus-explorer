@@ -218,6 +218,7 @@ impl BulkRenameDialog {
         });
     }
 
+    #[allow(clippy::unused_self, reason = "a method like the other dialog actions")]
     fn cancel(&mut self, cx: &mut Context<Self>) {
         cx.emit(BulkRenameEvent::Closed);
     }
@@ -284,7 +285,11 @@ impl BulkRenameDialog {
 }
 
 /// One choice in a row (tabs, case kinds), like the network dialog's chips.
-fn chip(id: impl Into<gpui::ElementId>, text: impl Into<SharedString>, on: bool) -> gpui::Stateful<gpui::Div> {
+fn chip(
+    id: impl Into<gpui::ElementId>,
+    text: impl Into<SharedString>,
+    on: bool,
+) -> gpui::Stateful<gpui::Div> {
     let text = text.into();
     div()
         .id(id)
@@ -361,18 +366,27 @@ impl BulkRenameDialog {
                 .gap(theme::s_8())
                 .child(
                     row.child(labeled(t!("bulk_rename.find").into_owned(), &self.find))
-                        .child(labeled(t!("bulk_rename.replace").into_owned(), &self.replace)),
+                        .child(labeled(
+                            t!("bulk_rename.replace").into_owned(),
+                            &self.replace,
+                        )),
                 )
                 .child(
                     div()
                         .flex()
                         .gap(theme::s_16())
                         .child(
-                            check("bulk-regex", t!("bulk_rename.regex").into_owned(), self.regex)
-                                .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                            check(
+                                "bulk-regex",
+                                t!("bulk_rename.regex").into_owned(),
+                                self.regex,
+                            )
+                            .on_click(cx.listener(
+                                |this, _: &ClickEvent, _, cx| {
                                     this.regex = !this.regex;
                                     this.recompute(cx);
-                                })),
+                                },
+                            )),
                         )
                         .child(
                             check(
@@ -380,17 +394,22 @@ impl BulkRenameDialog {
                                 t!("bulk_rename.ignore_case").into_owned(),
                                 self.ignore_case,
                             )
-                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                                this.ignore_case = !this.ignore_case;
-                                this.recompute(cx);
-                            })),
+                            .on_click(cx.listener(
+                                |this, _: &ClickEvent, _, cx| {
+                                    this.ignore_case = !this.ignore_case;
+                                    this.recompute(cx);
+                                },
+                            )),
                         ),
                 ),
             Tab::Pattern => div()
                 .flex()
                 .flex_col()
                 .gap(theme::s_8())
-                .child(labeled(t!("bulk_rename.pattern").into_owned(), &self.pattern))
+                .child(labeled(
+                    t!("bulk_rename.pattern").into_owned(),
+                    &self.pattern,
+                ))
                 .child(
                     div()
                         .text_size(theme::fs_12())
@@ -460,7 +479,12 @@ impl BulkRenameDialog {
                         {
                             why = format!("{why} ({detail})");
                         }
-                        (tried.unwrap_or_else(|| item.name.clone()), Some(why), true, false)
+                        (
+                            tried.unwrap_or_else(|| item.name.clone()),
+                            Some(why),
+                            true,
+                            false,
+                        )
                     }
                 };
                 div()
@@ -470,7 +494,14 @@ impl BulkRenameDialog {
                     .gap(theme::s_8())
                     .py(theme::s_4())
                     .text_size(theme::fs_12())
-                    .child(div().flex_1().min_w_0().truncate().text_color(theme::text_muted()).child(item.name.clone()))
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .truncate()
+                            .text_color(theme::text_muted())
+                            .child(item.name.clone()),
+                    )
                     .child(div().text_color(theme::text_disabled()).child("→"))
                     .child(
                         div()
@@ -517,6 +548,10 @@ impl BulkRenameDialog {
 }
 
 impl Render for BulkRenameDialog {
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one element tree, easier to read in one piece"
+    )]
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let title = t!("bulk_rename.title").into_owned();
         let changes = self.pairs().len();
@@ -528,7 +563,11 @@ impl Render for BulkRenameDialog {
         let refused = self.preview.iter().filter(|r| r.is_err()).count();
         let tabs = [
             (Tab::Find, "bulk-tab-find", t!("bulk_rename.tab_find")),
-            (Tab::Pattern, "bulk-tab-pattern", t!("bulk_rename.tab_pattern")),
+            (
+                Tab::Pattern,
+                "bulk-tab-pattern",
+                t!("bulk_rename.tab_pattern"),
+            ),
             (Tab::Case, "bulk-tab-case", t!("bulk_rename.tab_case")),
             (Tab::Affix, "bulk-tab-affix", t!("bulk_rename.tab_affix")),
         ];

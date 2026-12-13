@@ -65,8 +65,7 @@ fn source_of(target: &str, file: Option<&str>, line: Option<u32>) -> String {
     if !target.is_empty() {
         return format!(" {target}");
     }
-    file.map(|file| format!(" {file}:{}", line.unwrap_or(0)))
-        .unwrap_or_default()
+    file.map_or_default(|file| format!(" {file}:{}", line.unwrap_or(0)))
 }
 
 /// GPUI errors that only mean a window closed a moment before GPUI got to it: every menu (a
@@ -363,9 +362,16 @@ mod tests {
 
     #[test]
     fn a_line_without_a_target_names_where_it_was_logged() {
-        assert_eq!(source_of("nexus::resident", Some("a.rs"), Some(3)), " nexus::resident");
         assert_eq!(
-            source_of("", Some(r"third_party\gpui-pre-windows\src\window.rs"), Some(721)),
+            source_of("nexus::resident", Some("a.rs"), Some(3)),
+            " nexus::resident"
+        );
+        assert_eq!(
+            source_of(
+                "",
+                Some(r"third_party\gpui-pre-windows\src\window.rs"),
+                Some(721)
+            ),
             r" third_party\gpui-pre-windows\src\window.rs:721"
         );
         assert_eq!(source_of("", None, None), "");

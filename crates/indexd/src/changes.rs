@@ -77,12 +77,16 @@ impl Privacy {
     /// Nexus: whether a change inside folder `dir` is one the user could have seen: every folder
     /// down to it can be listed.
     pub(crate) fn can_reach(&self, dir: &Path) -> bool {
-        self.access.as_ref().is_none_or(|access| access.can_reach(dir))
+        self.access
+            .as_ref()
+            .is_none_or(|access| access.can_reach(dir))
     }
 
     /// Nexus: folders whose descriptor couldn't be read so far (not listed for the user).
     pub(crate) fn unreadable(&self) -> usize {
-        self.access.as_ref().map_or(0, crate::access::Access::unreadable)
+        self.access
+            .as_ref()
+            .map_or(0, crate::access::Access::unreadable)
     }
 
     pub(crate) fn allows(&self, path: &Path) -> bool {

@@ -66,8 +66,7 @@ pub(crate) fn ensure(cx: &mut App) {
 pub(crate) fn colors_of(cx: &App, path: &Path) -> Vec<u32> {
     cx.try_global::<Tags>()
         .filter(|t| !t.store.items.is_empty())
-        .map(|t| t.store.colors_of(path))
-        .unwrap_or_default()
+        .map_or_default(|t| t.store.colors_of(path))
 }
 
 /// The tags and whether every one of `paths` has each (for the menu's check marks).
@@ -196,7 +195,10 @@ mod tests {
             assert!(!on);
             toggle(cx, std::slice::from_ref(&p), red);
             assert_eq!(colors_of(cx, &p), vec![0xFF453A]);
-            assert!(menu_state(cx, std::slice::from_ref(&p))[0].3, "checked in the menu");
+            assert!(
+                menu_state(cx, std::slice::from_ref(&p))[0].3,
+                "checked in the menu"
+            );
             toggle(cx, std::slice::from_ref(&p), red);
             assert!(colors_of(cx, &p).is_empty(), "the same item takes it off");
         });

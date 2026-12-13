@@ -19,9 +19,18 @@ use crate::shell::{FileOp, OpOutcome};
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 enum Recorded {
-    Copy { sources: Vec<PathBuf>, dest: PathBuf },
-    Move { sources: Vec<PathBuf>, dest: PathBuf },
-    Delete { paths: Vec<PathBuf>, recycle: bool },
+    Copy {
+        sources: Vec<PathBuf>,
+        dest: PathBuf,
+    },
+    Move {
+        sources: Vec<PathBuf>,
+        dest: PathBuf,
+    },
+    Delete {
+        paths: Vec<PathBuf>,
+        recycle: bool,
+    },
 }
 
 impl Recorded {
@@ -101,7 +110,10 @@ fn begin_in(dir: &Path, op: &FileOp) -> Option<Running> {
             .map_or(0, |d| d.as_secs()),
         op,
     };
-    let path = dir.join(format!("{pid}-{}.json", NEXT.fetch_add(1, Ordering::Relaxed)));
+    let path = dir.join(format!(
+        "{pid}-{}.json",
+        NEXT.fetch_add(1, Ordering::Relaxed)
+    ));
     let written = std::fs::create_dir_all(dir).and_then(|()| {
         let json = serde_json::to_vec(&record).map_err(std::io::Error::other)?;
         let mut file = std::fs::File::create(&path)?;
@@ -194,12 +206,19 @@ mod tests {
             "this process's own operation is not a leftover"
         );
         drop(running);
-        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 0, "removed when it ends");
+        assert_eq!(
+            std::fs::read_dir(dir.path()).unwrap().count(),
+            0,
+            "removed when it ends"
+        );
         let rename = FileOp::Rename {
             path: PathBuf::from(r"C:\a\x.txt"),
             new_name: "y.txt".into(),
         };
-        assert!(begin_in(dir.path(), &rename).is_none(), "only copies, moves and deletes");
+        assert!(
+            begin_in(dir.path(), &rename).is_none(),
+            "only copies, moves and deletes"
+        );
     }
 
     #[test]
@@ -214,13 +233,24 @@ mod tests {
             started: 5,
             op: moved.clone(),
         };
-        std::fs::write(dir.path().join("old.json"), serde_json::to_vec(&old).unwrap()).unwrap();
+        std::fs::write(
+            dir.path().join("old.json"),
+            serde_json::to_vec(&old).unwrap(),
+        )
+        .unwrap();
         std::fs::write(dir.path().join("broken.json"), b"{").unwrap();
         assert!(
             take_leftovers_in(dir.path(), |_| true).is_empty(),
             "that Nexus is still running"
         );
-        assert_eq!(take_leftovers_in(dir.path(), |_| false), vec![moved.into_op()]);
-        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 0, "taken, and the broken file removed");
+        assert_eq!(
+            take_leftovers_in(dir.path(), |_| false),
+            vec![moved.into_op()]
+        );
+        assert_eq!(
+            std::fs::read_dir(dir.path()).unwrap().count(),
+            0,
+            "taken, and the broken file removed"
+        );
     }
 }

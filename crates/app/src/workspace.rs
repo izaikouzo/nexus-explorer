@@ -659,8 +659,7 @@ impl Workspace {
             return;
         }
         let ask = ask.clone();
-        let dialog =
-            cx.new(|cx| crate::bulk_rename_dialog::BulkRenameDialog::new(ask, window, cx));
+        let dialog = cx.new(|cx| crate::bulk_rename_dialog::BulkRenameDialog::new(ask, window, cx));
         let events = cx.subscribe_in(&dialog, window, Self::on_bulk_rename);
         self.bulk_rename = Some(BulkRenameSlot {
             dialog,
@@ -796,7 +795,9 @@ impl Workspace {
     pub(crate) fn rename_history_for_test(
         &self,
     ) -> Option<Entity<crate::rename_history_dialog::RenameHistoryDialog>> {
-        self.rename_history.as_ref().map(|(dialog, _)| dialog.clone())
+        self.rename_history
+            .as_ref()
+            .map(|(dialog, _)| dialog.clone())
     }
 
     #[cfg(test)]

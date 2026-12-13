@@ -651,6 +651,10 @@ impl Listing {
     }
 }
 
+/// What a rebuild can take over from the last index: the index, the folders to list again
+/// and the folders to graft.
+type Reused<'a> = (&'a Index, &'a [PathBuf], Option<HashSet<String>>);
+
 /// The previous index during [`Index::refresh`]: which of its folders each new folder is, and
 /// what they held.
 struct Reuse<'a> {
@@ -844,11 +848,12 @@ impl<'a> Reuse<'a> {
                 let child = (folder && paths).then(|| path.join(name));
                 let excluded = child.as_deref().is_some_and(|p| rules.excludes(p));
                 let entered = flags & FLAG_PRUNED == 0;
+                #[allow(clippy::nonminimal_bool, reason = "reads as the rule it is")]
                 let include = !entered
                     && !excluded
-                    && child.as_deref().is_some_and(|p| {
-                        included.is_some_and(|set| set.contains(&path_key(p)))
-                    })
+                    && child
+                        .as_deref()
+                        .is_some_and(|p| included.is_some_and(|set| set.contains(&path_key(p))))
                     && !(rules.skip_build_dirs
                         && is_build_dir(
                             &name.to_lowercase(),
@@ -1232,7 +1237,11 @@ impl Index {
             thread_init,
             rules,
             &|_, _| Err(io::ErrorKind::Unsupported.into()),
-            Some((old, relist, Some(included.iter().map(|p| path_key(p)).collect()))),
+            Some((
+                old,
+                relist,
+                Some(included.iter().map(|p| path_key(p)).collect()),
+            )),
         )
     }
 
@@ -1250,7 +1259,7 @@ impl Index {
         thread_init: &(dyn Fn() + Sync),
         rules: &BuildRules,
         list: Lister,
-        old: Option<(&Self, &[PathBuf], Option<HashSet<String>>)>,
+        old: Option<Reused<'_>>,
     ) -> Self {
         let mut reuse = old.map(|(old, relist, graft)| Reuse::new(old, relist, graft));
         let mut index = Self {

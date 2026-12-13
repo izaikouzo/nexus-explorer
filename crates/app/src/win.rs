@@ -2111,9 +2111,18 @@ mod tests {
     #[test]
     fn arke_temp_copies_are_not_recorded_as_recent() {
         let temp = Path::new(r"C:\Users\u\AppData\Local\Temp");
-        assert!(in_arke_temp(&temp.join(r"NEXUS Explorer\remote\h\a.txt"), temp));
-        assert!(in_arke_temp(&temp.join(r"NEXUS EXPLORER\Remote\a.txt"), temp));
-        assert!(in_arke_temp(&temp.join(crate::paths::DROPS_DIR).join(r"1\a.txt"), temp));
+        assert!(in_arke_temp(
+            &temp.join(r"NEXUS Explorer\remote\h\a.txt"),
+            temp
+        ));
+        assert!(in_arke_temp(
+            &temp.join(r"NEXUS EXPLORER\Remote\a.txt"),
+            temp
+        ));
+        assert!(in_arke_temp(
+            &temp.join(crate::paths::DROPS_DIR).join(r"1\a.txt"),
+            temp
+        ));
         assert!(!in_arke_temp(&temp.join("a.txt"), temp));
         assert!(!in_arke_temp(&temp.join(r"NEXUS Explorers\a.txt"), temp));
         // NEXUS: upstream Arke's temp folders are not ours.
@@ -2192,11 +2201,13 @@ fn records_as_recent(path: &Path) -> bool {
 fn in_arke_temp(path: &Path, temp: &Path) -> bool {
     let lower = |p: &Path| p.to_string_lossy().to_lowercase();
     let path = lower(path);
-    [crate::paths::APP_DIR, crate::paths::DROPS_DIR].iter().any(|name| {
-        let root = lower(&temp.join(name));
-        path.strip_prefix(&root)
-            .is_some_and(|rest| rest.starts_with(['\\', '/']))
-    })
+    [crate::paths::APP_DIR, crate::paths::DROPS_DIR]
+        .iter()
+        .any(|name| {
+            let root = lower(&temp.join(name));
+            path.strip_prefix(&root)
+                .is_some_and(|rest| rest.starts_with(['\\', '/']))
+        })
 }
 
 fn is_lnk(path: &Path) -> bool {
