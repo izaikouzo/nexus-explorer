@@ -1,5 +1,5 @@
 ---
-default: patch
+default: minor
 ---
 
 Nexus: a modified Arke with bulk rename and undo, tags, git status in the list, color presets and custom colors, and a resident mode that starts with Windows. Updates come from Nexus's own repository and are checked against Nexus's own signing key.
