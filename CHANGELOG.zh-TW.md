@@ -2,6 +2,12 @@
 
 由 `cargo xtask version` 從 `.changeset/` 的檔案產生；英文版是 [CHANGELOG.md](CHANGELOG.md)。
 
+## 0.11.0 (2026-12-22)
+
+### 新功能
+
+- Nexus：以 Arke 修改而成，新增批次重新命名與復原、標籤、清單中的 Git 狀態、配色預設與自訂顏色，以及隨 Windows 啟動的常駐模式。更新來自 Nexus 自己的存放庫，並以 Nexus 自己的簽署金鑰驗證。
+
 ## 0.10.3 (2026-11-29)
 
 ### 修正
